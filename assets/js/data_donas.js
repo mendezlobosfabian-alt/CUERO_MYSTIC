@@ -22,11 +22,11 @@ window.donasLocales = [
     "description": "Es un arnés o chaleco táctico de caza de cuero."
   },
   {
-    "name": "Dona con Galleta de Chocolate ",
-    "price": 12.8,
-    "image": "donas_04",
-    "category": "dona",
-    "description": "Dona acompañada de galleta de chocolate."
+    "name": "Maletín Chocolate ",
+    "price": 200000,
+    "image": "Maletín",
+    "category": "cuero_bolso",
+    "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },
   {
     "name": "Dona glass con Chispas Sabor Fresa ",
