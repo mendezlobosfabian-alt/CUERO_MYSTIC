@@ -21,10 +21,10 @@ window.donasLocales = [
     "category": "Entramiento ",
     "description": "Es un arnés o chaleco táctico de caza de cuero."
   },
-  {
+ {
     "name": "Maletín Chocolate ",
     "price": 200000,
-    "image": "Maletín",
+    "image": "bolso",
     "category": "cuero_bolso",
     "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },

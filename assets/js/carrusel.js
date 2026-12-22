@@ -15,6 +15,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   productos = productos.filter((p, i, lista) =>
     p.image && lista.findIndex(q => q.image === p.image) === i);
+  // Priorizar la colección de la tienda cuando el catálogo conserva productos de ejemplo.
+  const coleccion = productos.filter(p => String(p.category || "").trim().toLowerCase() !== "dona");
+  if (coleccion.length) productos = coleccion;
   if (!productos.length) { carrusel.hidden = true; return; }
 
   let actual = 0, temporizador = null, detenido = false, sobre = false, foco = false, inicioX = null, reproduccionExplicita = false;
@@ -31,9 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     boton.append(imagen);
     boton.addEventListener("click", () => {
       if (i !== actual) { irA(i); return; }
-      const tarjeta = Array.from(document.querySelectorAll(".imagen-producto"))
-        .find(b => b.querySelector("img")?.getAttribute("src") === imagen.getAttribute("src"));
-      if (tarjeta) tarjeta.click();
+      document.dispatchEvent(new CustomEvent("ver-producto", { detail: producto }));
     });
     escenario.append(boton);
     return boton;

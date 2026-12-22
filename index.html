@@ -17,6 +17,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
     <link rel="stylesheet" href="assets/css/home.css?v=mystic-gif-1" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=4" />
   </head>
 
   <body>
@@ -56,7 +57,15 @@
 
     <!-- Contenedor principal de la tienda de cuero -->
     <div class="container my-5">
-      <section id="carrusel-donas" class="carrusel-donas" aria-label="Galería de donas" aria-roledescription="carrusel">
+      <section class="presentacion-boutique" aria-labelledby="titulo-tienda">
+        <div>
+          <p class="boutique-rotulo">Mystic Leather · Colección</p>
+          <h1 id="titulo-tienda">Bienvenidos a Mystic Leather</h1>
+          <p class="boutique-intro">Explora las piezas, consulta sus detalles y arma tu pedido.</p>
+        </div>
+        <a class="boutique-enlace" href="#catalogo">Ver catálogo <span aria-hidden="true">↓</span></a>
+      </section>
+      <section id="carrusel-donas" class="carrusel-donas" aria-label="Galería de productos" aria-roledescription="carrusel">
         <div class="carrusel-escenario"></div>
         <div class="carrusel-controles">
           <button type="button" class="carrusel-anterior" aria-label="Fotografía anterior">‹</button>
@@ -66,8 +75,25 @@
         </div>
         <div class="carrusel-miniaturas" aria-label="Todas las fotografías"></div>
       </section>
-      <h1 class="text-center fw-bold">Bienvenidos a Mystic Leather</h1>
-      <div id="donas-container" class="row g-4 mt-4"></div>
+      <section id="catalogo" class="catalogo-boutique" aria-labelledby="titulo-catalogo">
+        <div class="catalogo-encabezado">
+          <div>
+            <p class="boutique-rotulo">Explorar</p>
+            <h2 id="titulo-catalogo">Catálogo</h2>
+          </div>
+          <div class="catalogo-filtros" role="search" aria-label="Buscar en el catálogo">
+            <label>Buscar producto
+              <input id="buscar-producto" type="search" placeholder="Nombre o descripción" />
+            </label>
+            <label>Categoría
+              <select id="filtrar-categoria"><option value="">Todas</option></select>
+            </label>
+          </div>
+        </div>
+        <p id="resultados-catalogo" class="catalogo-resultados" role="status" aria-live="polite"></p>
+        <div id="donas-container" class="row g-4 mt-4"></div>
+        <button type="button" id="limpiar-filtros" class="catalogo-limpiar" hidden>Limpiar filtros</button>
+      </section>
     </div>
 
     <dialog id="producto-dialog" class="producto-dialog" aria-labelledby="producto-titulo">
@@ -111,11 +137,9 @@
     </dialog>
     <p id="aviso-carrito" class="visually-hidden" role="status" aria-live="polite"></p>
 
-    // LLAMADO A JS
-    
     <script src="assets/js/data_donas.js"></script>
-    <script src="assets/js/obtener_productos.js?v=precios-2"></script>
-    <script src="assets/js/carrusel.js?v=2"></script>
+    <script src="assets/js/obtener_productos.js?v=boutique-1"></script>
+    <script src="assets/js/carrusel.js?v=boutique-2"></script>
     <script src="assets/js/app.js"></script>
   </body>
 </html>

@@ -110,6 +110,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     restablecer();
     ficha.showModal();
   }
+  document.addEventListener("ver-producto", evento => abrirFicha(evento.detail));
   document.getElementById("agregar-detalle").addEventListener("click", () => {
     if (!seleccionado) return;
     agregarProductoAlCarrito(seleccionado);
@@ -187,10 +188,47 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
     if (!Array.isArray(catalogo)) throw new Error("Catálogo inválido");
-    contenedor.replaceChildren(...catalogo.map(crearTarjeta));
+    const buscar = document.getElementById("buscar-producto");
+    const categoria = document.getElementById("filtrar-categoria");
+    const resultados = document.getElementById("resultados-catalogo");
+    const limpiar = document.getElementById("limpiar-filtros");
+    const normalizar = texto => String(texto || "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
+    const categorias = [...new Set(catalogo.map(p => normalizar(p.category)).filter(Boolean))];
+    categorias.sort((a, b) => a.localeCompare(b, "es"));
+    for (const valor of categorias) {
+      const opcion = document.createElement("option");
+      opcion.value = valor;
+      const etiqueta = valor.replace(/[_-]+/g, " ");
+      opcion.textContent = etiqueta.charAt(0).toLocaleUpperCase("es") + etiqueta.slice(1);
+      categoria.append(opcion);
+    }
+    const tarjetas = catalogo.map(crearTarjeta);
+    function filtrarCatalogo() {
+      const consulta = normalizar(buscar.value);
+      const visibles = tarjetas.filter((tarjeta, i) => {
+        const producto = catalogo[i];
+        const texto = normalizar(producto.name + " " + (producto.description || ""));
+        return (!consulta || texto.includes(consulta)) &&
+          (!categoria.value || normalizar(producto.category) === categoria.value);
+      });
+      contenedor.replaceChildren(...visibles);
+      resultados.textContent = visibles.length === 0 ? "No encontramos productos con esos filtros." :
+        `${visibles.length} ${visibles.length === 1 ? "producto" : "productos"}`;
+      limpiar.hidden = !consulta && !categoria.value;
+    }
+    buscar.addEventListener("input", filtrarCatalogo);
+    categoria.addEventListener("change", filtrarCatalogo);
+    limpiar.addEventListener("click", () => {
+      buscar.value = "";
+      categoria.value = "";
+      filtrarCatalogo();
+      buscar.focus();
+    });
+    filtrarCatalogo();
   } catch (error) {
     console.error(error);
-    contenedor.textContent = "No se pudo cargar el catálogo de donas.";
+    contenedor.textContent = "No se pudo cargar el catálogo de productos.";
   }
 });
 
