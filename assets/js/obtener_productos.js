@@ -111,6 +111,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     valoracionFicha?.destruir();
     valoracionFicha = window.MysticRatings.crear(producto);
     document.getElementById("valoracion-ficha").replaceChildren(valoracionFicha.elemento);
+    document.getElementById("favorito-ficha").replaceChildren(window.MysticFavoritos.crear(producto));
     restablecer();
     ficha.showModal();
   }
@@ -174,7 +175,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     const valoracion = window.MysticRatings.crear(producto);
     cuerpo.append(titulo, precio, valoracion.elemento, agregar);
-    tarjeta.append(botonImagen, cuerpo);
+    const media = document.createElement("div");
+    media.className = "producto-media";
+    media.append(botonImagen, window.MysticFavoritos.crear(producto));
+    tarjeta.append(media, cuerpo);
     columna.append(tarjeta);
     return columna;
   }
@@ -197,6 +201,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     const categoria = document.getElementById("filtrar-categoria");
     const resultados = document.getElementById("resultados-catalogo");
     const limpiar = document.getElementById("limpiar-filtros");
+    const ordenar = document.getElementById("ordenar-productos");
+    const vista = document.getElementById("vista-catalogo");
+    let vistaActual = 0;
     const normalizar = texto => String(texto || "").normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").trim();
     const categorias = [...new Set(catalogo.map(p => normalizar(p.category)).filter(Boolean))];
@@ -211,22 +218,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     const tarjetas = catalogo.map(crearTarjeta);
     function filtrarCatalogo() {
       const consulta = normalizar(buscar.value);
-      const visibles = tarjetas.filter((tarjeta, i) => {
-        const producto = catalogo[i];
+      const visibles = tarjetas.map((tarjeta, i) => ({ tarjeta, producto: catalogo[i], i })).filter(({ producto }) => {
         const texto = normalizar(producto.name + " " + (producto.description || ""));
         return (!consulta || texto.includes(consulta)) &&
-          (!categoria.value || normalizar(producto.category) === categoria.value);
+          (!categoria.value || normalizar(producto.category) === categoria.value) &&
+          (!vistaActual || window.MysticFavoritos.tiene(producto));
       });
-      contenedor.replaceChildren(...visibles);
-      resultados.textContent = visibles.length === 0 ? "No encontramos productos con esos filtros." :
+      const porNombre = (a, b) => a.producto.name.localeCompare(b.producto.name, "es");
+      if (ordenar.value === "precio-asc") visibles.sort((a, b) => Number(a.producto.price) - Number(b.producto.price));
+      if (ordenar.value === "precio-desc") visibles.sort((a, b) => Number(b.producto.price) - Number(a.producto.price));
+      if (ordenar.value === "nombre") visibles.sort(porNombre);
+      if (ordenar.value === "valoracion") visibles.sort((a, b) =>
+        window.MysticRatings.valor(b.producto) - window.MysticRatings.valor(a.producto) || a.i - b.i);
+      const foco = contenedor.contains(document.activeElement) ? document.activeElement : null;
+      contenedor.replaceChildren(...visibles.map(x => x.tarjeta));
+      window.MysticFavoritos.refrescar();
+      if (foco) {
+        if (contenedor.contains(foco)) foco.focus({ preventScroll: true });
+        else vista.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+      }
+      resultados.textContent = visibles.length === 0 ?
+        (vistaActual && !consulta && !categoria.value ? "Aún no tienes productos favoritos." : "No encontramos productos con esos filtros.") :
         `${visibles.length} ${visibles.length === 1 ? "producto" : "productos"}`;
-      limpiar.hidden = !consulta && !categoria.value;
+      limpiar.hidden = !consulta && !categoria.value && !vistaActual && ordenar.value === "original";
     }
+    const segmentos = window.Mystic3DWeb.rubberSegment(vista, { onChange: ({ index }) => {
+      vistaActual = index;
+      filtrarCatalogo();
+    } });
+    const luces = window.Mystic3DWeb.spotlightGrid(tarjetas.map(t => t.firstElementChild));
+    luces.bind(contenedor);
     buscar.addEventListener("input", filtrarCatalogo);
     categoria.addEventListener("change", filtrarCatalogo);
+    ordenar.addEventListener("change", filtrarCatalogo);
+    document.addEventListener("favoritos-cambio", filtrarCatalogo);
+    document.addEventListener("valoracion-cambio", () => {
+      if (ordenar.value === "valoracion") filtrarCatalogo();
+    });
     limpiar.addEventListener("click", () => {
       buscar.value = "";
       categoria.value = "";
+      ordenar.value = "original";
+      segmentos.select(0);
       filtrarCatalogo();
       buscar.focus();
     });

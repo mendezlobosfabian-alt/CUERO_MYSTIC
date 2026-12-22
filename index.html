@@ -17,7 +17,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
     <link rel="stylesheet" href="assets/css/home.css?v=mystic-gif-1" />
-    <link rel="stylesheet" href="assets/css/boutique.css?v=valoraciones-2" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=coleccion-1" />
   </head>
 
   <body>
@@ -88,10 +88,23 @@
             <label>Categoría
               <select id="filtrar-categoria"><option value="">Todas</option></select>
             </label>
+            <label>Ordenar
+              <select id="ordenar-productos">
+                <option value="original">Recomendados</option>
+                <option value="precio-asc">Precio: menor a mayor</option>
+                <option value="precio-desc">Precio: mayor a menor</option>
+                <option value="valoracion">Mi valoración</option>
+                <option value="nombre">Nombre A–Z</option>
+              </select>
+            </label>
           </div>
         </div>
+        <div class="vista-catalogo" id="vista-catalogo" role="radiogroup" aria-label="Vista del catálogo">
+          <button type="button" role="radio" data-segment>Todos</button>
+          <button type="button" role="radio" data-segment>♡ Favoritos</button>
+        </div>
         <p id="resultados-catalogo" class="catalogo-resultados" role="status" aria-live="polite"></p>
-        <p class="nota-valoraciones">Tus valoraciones se guardan en este navegador.</p>
+        <p class="nota-valoraciones">Tus favoritos y valoraciones se guardan en este navegador.</p>
         <div id="donas-container" class="row g-4 mt-4"></div>
         <button type="button" id="limpiar-filtros" class="catalogo-limpiar" hidden>Limpiar filtros</button>
       </section>
@@ -121,6 +134,7 @@
           <p id="producto-descripcion"></p>
           <p id="producto-precio" class="precio-detalle"></p>
           <div id="valoracion-ficha"></div>
+          <div id="favorito-ficha" class="favorito-ficha"></div>
           <button type="button" id="agregar-detalle" class="accion-principal">Agregar al carrito</button>
         </div>
       </div>
@@ -141,8 +155,10 @@
 
     <script src="assets/js/data_donas.js"></script>
     <script src="assets/js/3dweb-peek-rating.js"></script>
+    <script src="assets/js/3dweb-catalogo.js"></script>
+    <script src="assets/js/favoritos.js"></script>
     <script src="assets/js/valoraciones.js"></script>
-    <script src="assets/js/obtener_productos.js?v=valoraciones-1"></script>
+    <script src="assets/js/obtener_productos.js?v=coleccion-1"></script>
     <script src="assets/js/carrusel.js?v=boutique-2"></script>
     <script src="assets/js/app.js"></script>
   </body>

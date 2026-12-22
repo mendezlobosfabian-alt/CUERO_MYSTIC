@@ -71,11 +71,13 @@
         if (sincronizando) return;
         guardar(id, value);
         actualizar(id);
+        document.dispatchEvent(new Event("valoracion-cambio"));
       }
     });
     quitar.addEventListener("click", () => {
       guardar(id, 0);
       actualizar(id);
+      document.dispatchEvent(new Event("valoracion-cambio"));
       estrellas.firstElementChild.focus();
     });
     const grupo = { control, estado, quitar };
@@ -95,6 +97,7 @@
     if (evento.key !== clave && evento.key !== null) return;
     leer();
     for (const id of grupos.keys()) actualizar(id);
+    document.dispatchEvent(new Event("valoracion-cambio"));
   });
-  window.MysticRatings = { crear };
+  window.MysticRatings = { crear, valor: producto => valores[String(producto.image || producto.name)] || 0 };
 })();
