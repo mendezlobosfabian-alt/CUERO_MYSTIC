@@ -513,14 +513,9 @@ dialog::backdrop { background: #21151c88; }
 }
 
 /* Logo de la tienda */
-.marca-tienda {
-  display: flex;
-  justify-content: center;
-  margin: 0 auto 1.25rem;
-}
 .marca-imagen {
   position: relative;
-  width: clamp(170px, 25vw, 240px);
+  width: 120px;
   aspect-ratio: 1.25;
   overflow: hidden;
   background: #0b0b0b;
@@ -535,11 +530,25 @@ dialog::backdrop { background: #21151c88; }
   height: auto;
   transform: translate(-50%, -50%);
 }
-.marca-pie {
-  width: 135px;
-  margin: 0 0 .75rem;
-  border-radius: .65rem;
+.barra-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-block: .35rem;
+}
+.marca-menu { grid-column: 2; justify-self: center; border-radius: .65rem; }
+.barra-acciones { grid-column: 3; justify-self: end; }
+.pie-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1rem;
+}
+.pie-contenido > .pie-credito, .pie-contenido > .pie-redes { width: auto; }
+.marca-pie { width: 155px; justify-self: center; border-radius: .75rem; }
+@media (max-width: 900px) {
+  .barra-contenido { grid-template-columns: 1fr; justify-items: center; }
+  .marca-menu, .barra-acciones { grid-column: 1; justify-self: center; }
 }
 @media (max-width: 767px) {
-  .marca-pie { margin-inline: auto; }
+  .pie-contenido { grid-template-columns: 1fr; justify-items: center; }
+  .marca-pie { grid-row: 1; }
 }
