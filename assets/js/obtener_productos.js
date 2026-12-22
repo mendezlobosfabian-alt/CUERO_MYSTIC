@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const tiraGaleria = document.getElementById("galeria-miniaturas");
   let vistaActual = null;
   let seleccionado;
+  let valoracionFicha;
   let zoom = 1, x = 0, y = 0, arrastre = null;
 
   function actualizarFoto() {
@@ -107,6 +108,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("producto-descripcion").textContent =
       producto.description || ("Producto de la categoria " + producto.category + ".");
     document.getElementById("producto-precio").textContent = formatoPrecio(producto.price);
+    valoracionFicha?.destruir();
+    valoracionFicha = window.MysticRatings.crear(producto);
+    document.getElementById("valoracion-ficha").replaceChildren(valoracionFicha.elemento);
     restablecer();
     ficha.showModal();
   }
@@ -168,7 +172,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       agregarProductoAlCarrito(producto);
       abrirCarrito();
     });
-    cuerpo.append(titulo, precio, agregar);
+    const valoracion = window.MysticRatings.crear(producto);
+    cuerpo.append(titulo, precio, valoracion.elemento, agregar);
     tarjeta.append(botonImagen, cuerpo);
     columna.append(tarjeta);
     return columna;

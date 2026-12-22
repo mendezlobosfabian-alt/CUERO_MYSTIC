@@ -17,7 +17,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
     <link rel="stylesheet" href="assets/css/home.css?v=mystic-gif-1" />
-    <link rel="stylesheet" href="assets/css/boutique.css?v=4" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=valoraciones-2" />
   </head>
 
   <body>
@@ -91,6 +91,7 @@
           </div>
         </div>
         <p id="resultados-catalogo" class="catalogo-resultados" role="status" aria-live="polite"></p>
+        <p class="nota-valoraciones">Tus valoraciones se guardan en este navegador.</p>
         <div id="donas-container" class="row g-4 mt-4"></div>
         <button type="button" id="limpiar-filtros" class="catalogo-limpiar" hidden>Limpiar filtros</button>
       </section>
@@ -119,6 +120,7 @@
           <strong>Características</strong>
           <p id="producto-descripcion"></p>
           <p id="producto-precio" class="precio-detalle"></p>
+          <div id="valoracion-ficha"></div>
           <button type="button" id="agregar-detalle" class="accion-principal">Agregar al carrito</button>
         </div>
       </div>
@@ -138,7 +140,9 @@
     <p id="aviso-carrito" class="visually-hidden" role="status" aria-live="polite"></p>
 
     <script src="assets/js/data_donas.js"></script>
-    <script src="assets/js/obtener_productos.js?v=boutique-1"></script>
+    <script src="assets/js/3dweb-peek-rating.js"></script>
+    <script src="assets/js/valoraciones.js"></script>
+    <script src="assets/js/obtener_productos.js?v=valoraciones-1"></script>
     <script src="assets/js/carrusel.js?v=boutique-2"></script>
     <script src="assets/js/app.js"></script>
   </body>
