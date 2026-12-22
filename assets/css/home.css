@@ -544,6 +544,21 @@ dialog::backdrop { background: #21151c88; }
 }
 .pie-contenido > .pie-credito, .pie-contenido > .pie-redes { width: auto; }
 .marca-pie { width: 155px; justify-self: center; border-radius: .75rem; }
+.marca-catalogo {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+}
+.marca-circular {
+  width: 155px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f8f8f8;
+}
+.marca-circular img {
+  width: 170%;
+  left: 52%;
+}
 @media (max-width: 900px) {
   .barra-contenido { grid-template-columns: 1fr; justify-items: center; }
   .marca-menu, .barra-acciones { grid-column: 1; justify-self: center; }
