@@ -29,11 +29,11 @@ window.donasLocales = [
     "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },
   {
-    "name": "Dona glass con Chispas Sabor Fresa ",
-    "price": 14.9,
-    "image": "donas_05",
-    "category": "dona",
-    "description": "Dona glaseada con chispas de sabor a fresa."
+    "name": "Banao ",
+    "price": 14500,
+    "image": "banano",
+    "category": "diversos",
+    "description": "Banano de 2 compartimientos con su respectivo cierre."
   },
   {
     "name": "Dona glass con Chocolate ",
