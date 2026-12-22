@@ -55,12 +55,11 @@
     "category": "paseo",
     "description": "Bolso tipo banano, con cierre y compartimientos, color café."
   },
-  
-   {
+ {
     "name": "Cinturón de cuero",
     "price": 21000,
     "image": "cinturon",
     "category": "salida",
     "description": "Cinturón de cuero color negro."
-  },
+  }
 ]

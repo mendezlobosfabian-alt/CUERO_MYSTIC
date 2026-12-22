@@ -62,40 +62,5 @@ window.donasLocales = [
     "image": "cinturon",
     "category": "salida",
     "description": "Cinturón de cuero color negro."
-  },
-  {
-    "name": "Paquete de 6 Donas",
-    "price": 60.1,
-    "image": "donas_10",
-    "category": "dona",
-    "description": "Paquete de seis donas para compartir."
-  },
-  {
-    "name": "Paquete de 3 Variadas",
-    "price": 64.7,
-    "image": "donas_11",
-    "category": "dona",
-    "description": "Selección de tres donas variadas."
-  },
-  {
-    "name": "Dona Natural con Chocolate",
-    "price": 45.5,
-    "image": "donas_12",
-    "category": "dona",
-    "description": "Dona natural acompañada de chocolate."
-  },
-  {
-    "name": "Paquete de 3 Donas de Chocolate con Chispas",
-    "price": 60.2,
-    "image": "donas_13",
-    "category": "dona",
-    "description": "Tres donas de chocolate con chispas."
-  },
-  {
-    "name": "Dona Chocolate y Coco",
-    "price": 58.9,
-    "image": "donas_14",
-    "category": "dona",
-    "description": "Dona con sabores de chocolate y coco."
   }
 ];
