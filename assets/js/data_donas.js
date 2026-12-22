@@ -15,11 +15,11 @@ window.donasLocales = [
     "description": "Colección de pulseras de cuero y piedras naturales."
   },
   {
-    "name": "Dona de Fresa ",
-    "price": 19.2,
-    "image": "donas_03",
-    "category": "dona",
-    "description": "Dona con sabor a fresa."
+    "name": "Chaleco Táctico de Cuero",
+    "price": 25000,
+    "image": "ajustador",
+    "category": "Entramiento ",
+    "description": "Es un arnés o chaleco táctico de caza de cuero."
   },
   {
     "name": "Dona con Galleta de Chocolate ",
