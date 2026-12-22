@@ -111,3 +111,4 @@ añade al producto del catálogo un campo como este:
 Después ejecuta `node scripts/sincronizar-catalogo.cjs` para actualizar la copia
 local usada al abrir `index.html` directamente.
 "# CUERO_MYSTIC" 
+"# CUERO_MYSTIC" 
