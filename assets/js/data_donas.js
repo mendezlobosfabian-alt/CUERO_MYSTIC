@@ -36,11 +36,11 @@ window.donasLocales = [
     "description": "Banano de 2 compartimientos con su respectivo cierre."
   },
   {
-    "name": "Dona glass con Chocolate ",
-    "price": 16.1,
-    "image": "donas_06",
-    "category": "dona",
-    "description": "Dona glaseada con cobertura de chocolate."
+    "name": "Cartera ",
+    "price": 25000,
+    "image": "cartera",
+    "category": "salida",
+    "description": "Cartera de cuero color rojo."
   },
   {
     "name": "Dona de Chocolate con MÁS Chocolate ",
