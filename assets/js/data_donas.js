@@ -8,7 +8,7 @@ window.donasLocales = [
     "description": "Maletín de 2 compartimientos con cierre, color café."
   },
   {
-    "name": "Coleccion de pulseras",
+    "name": "Colección de pulseras",
     "price": 15000,
     "image": "pulseras",
     "category": "artesania",
