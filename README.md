@@ -112,3 +112,4 @@ Después ejecuta `node scripts/sincronizar-catalogo.cjs` para actualizar la copi
 local usada al abrir `index.html` directamente.
 "# CUERO_MYSTIC" 
 "# CUERO_MYSTIC" 
+"# CUERO_MYSTIC" 
