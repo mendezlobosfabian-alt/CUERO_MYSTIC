@@ -50,18 +50,18 @@ window.donasLocales = [
     "description": "Monedero de cuero color café con un broche."
   },
   {
-    "name": "Paquete de 3 donas de Chocolate ",
-    "price": 39.9,
-    "image": "donas_08",
-    "category": "dona",
-    "description": "Paquete de tres donas de chocolate."
+    "name": "Bolso tipo banano",
+    "price": 19500,
+    "image": "bolsito",
+    "category": "paseo",
+    "description": "Bolso tipo banano, con cierre y compartimientos, color café."
   },
   {
-    "name": "Paquete de 3 donas con Vainilla y Chocolate ",
-    "price": 40.9,
-    "image": "donas_09",
-    "category": "dona",
-    "description": "Tres donas con sabores de vainilla y chocolate."
+    "name": "Cinturón de cuero",
+    "price": 21000,
+    "image": "cinturon",
+    "category": "salida",
+    "description": "Cinturón de cuero color negro."
   },
   {
     "name": "Paquete de 6 Donas",
