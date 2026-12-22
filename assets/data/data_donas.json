@@ -1,10 +1,10 @@
 [
   {
-    "name": "Paquete de 3 donas de Chocolate",
-    "price": 39.3,
-    "image": "donas_01",
-    "category": "dona",
-    "description": "Paquete de tres donas con sabor a chocolate. Incluye 3 piezas."
+    "name": "Maletín de ejecutivo",
+    "price": 45.5,
+    "image": "maletin",
+    "category": "cuero_bolso",
+    "description": "Maletín de 2 compartimientos con cierre, color café, ."
   },
   {
     "name": "Paquete de 3 donas Glaseadas",
