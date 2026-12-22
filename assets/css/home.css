@@ -511,3 +511,35 @@ dialog::backdrop { background: #21151c88; }
   .galeria-producto { grid-template-columns: minmax(0, 1fr); }
   .galeria-miniaturas { grid-row: 2; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
 }
+
+/* Logo de la tienda */
+.marca-tienda {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 1.25rem;
+}
+.marca-imagen {
+  position: relative;
+  width: clamp(170px, 25vw, 240px);
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  background: #0b0b0b;
+  border-radius: 1rem;
+}
+.marca-imagen img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 135%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -50%);
+}
+.marca-pie {
+  width: 135px;
+  margin: 0 0 .75rem;
+  border-radius: .65rem;
+}
+@media (max-width: 767px) {
+  .marca-pie { margin-inline: auto; }
+}
