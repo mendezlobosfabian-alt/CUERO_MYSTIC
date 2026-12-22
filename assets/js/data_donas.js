@@ -29,7 +29,7 @@ window.donasLocales = [
     "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },
   {
-    "name": "Banao ",
+    "name": "Banano ",
     "price": 14500,
     "image": "banano",
     "category": "diversos",
