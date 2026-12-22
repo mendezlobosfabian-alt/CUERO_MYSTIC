@@ -199,5 +199,6 @@ function rutaImagen(producto) {
 }
 
 function formatoPrecio(precio) {
-  return "$" + Number(precio).toFixed(2);
+  const valor = Number(precio);
+  return "$" + valor.toLocaleString("es-CL", { minimumFractionDigits: Number.isInteger(valor) ? 0 : 2, maximumFractionDigits: 2 });
 }
