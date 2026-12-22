@@ -1,0 +1,126 @@
+document.addEventListener("DOMContentLoaded", async () => {
+  const carrusel = document.getElementById("carrusel-donas");
+  const escenario = carrusel.querySelector(".carrusel-escenario");
+  const nombre = carrusel.querySelector(".carrusel-nombre");
+  const pausa = carrusel.querySelector(".carrusel-pausa");
+  let productos = window.donasLocales || [];
+  if (window.location.protocol !== "file:") {
+    try {
+      const respuesta = await fetch("./assets/data/data_donas.json");
+      if (respuesta.ok) {
+        const datos = await respuesta.json();
+        if (Array.isArray(datos)) productos = datos;
+      }
+    } catch { /* Usar la copia local del catálogo. */ }
+  }
+  productos = productos.filter((p, i, lista) =>
+    p.image && lista.findIndex(q => q.image === p.image) === i);
+  if (!productos.length) { carrusel.hidden = true; return; }
+
+  let actual = 0, temporizador = null, detenido = false, sobre = false, foco = false, inicioX = null, reproduccionExplicita = false;
+  const movimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const tarjetas = productos.map((producto, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "carrusel-foto";
+    const imagen = document.createElement("img");
+    imagen.src = "assets/img-products/" + producto.image + ".jpg";
+    imagen.alt = producto.name.trim();
+    imagen.loading = i > 2 ? "lazy" : "eager";
+    imagen.draggable = false;
+    boton.append(imagen);
+    boton.addEventListener("click", () => {
+      if (i !== actual) { irA(i); return; }
+      const tarjeta = Array.from(document.querySelectorAll(".imagen-producto"))
+        .find(b => b.querySelector("img")?.getAttribute("src") === imagen.getAttribute("src"));
+      if (tarjeta) tarjeta.click();
+    });
+    escenario.append(boton);
+    return boton;
+  });
+
+  const tira = carrusel.querySelector(".carrusel-miniaturas");
+  const miniaturas = productos.map((producto, i) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "carrusel-miniatura";
+    boton.setAttribute("aria-label", "Mostrar " + producto.name.trim());
+    const foto = document.createElement("img");
+    foto.src = "assets/img-products/" + producto.image + ".jpg";
+    foto.alt = "";
+    foto.loading = "lazy";
+    boton.append(foto);
+    boton.addEventListener("click", () => irA(i));
+    tira.append(boton);
+    return boton;
+  });
+
+  function mostrar() {
+    tarjetas.forEach((tarjeta, i) => {
+      let distancia = (i - actual + productos.length) % productos.length;
+      if (distancia > productos.length / 2) distancia -= productos.length;
+      tarjeta.dataset.posicion = String(distancia);
+      tarjeta.tabIndex = Math.abs(distancia) <= 1 ? 0 : -1;
+      tarjeta.setAttribute("aria-hidden", String(Math.abs(distancia) > 1));
+      tarjeta.setAttribute("aria-label", distancia === 0
+        ? "Ver ficha de " + productos[i].name.trim()
+        : "Mostrar " + productos[i].name.trim());
+    });
+    nombre.textContent = productos[actual].name.trim();
+    miniaturas.forEach((boton, i) => {
+      if (i === actual) boton.setAttribute("aria-current", "true");
+      else boton.removeAttribute("aria-current");
+    });
+    const activa = miniaturas[actual];
+    if (activa) {
+      const inicio = activa.offsetLeft - tira.offsetLeft;
+      if (inicio < tira.scrollLeft) tira.scrollLeft = inicio;
+      else if (inicio + activa.offsetWidth > tira.scrollLeft + tira.clientWidth)
+        tira.scrollLeft = inicio + activa.offsetWidth - tira.clientWidth;
+    }
+  }
+  function irA(i) {
+    actual = (i + productos.length) % productos.length;
+    mostrar();
+    programar();
+  }
+  function programar() {
+    clearInterval(temporizador);
+    if (!detenido && !sobre && !foco && (!movimiento.matches || reproduccionExplicita) && productos.length > 1) {
+      temporizador = setInterval(() => irA(actual + 1), 5000);
+    }
+    pausa.textContent = detenido || (movimiento.matches && !reproduccionExplicita) ? "▶" : "Ⅱ";
+    pausa.setAttribute("aria-label", detenido || (movimiento.matches && !reproduccionExplicita) ? "Reproducir carrusel" : "Pausar carrusel");
+  }
+  carrusel.querySelector(".carrusel-anterior").addEventListener("click", () => irA(actual - 1));
+  carrusel.querySelector(".carrusel-siguiente").addEventListener("click", () => irA(actual + 1));
+  pausa.addEventListener("click", () => {
+    if (movimiento.matches && !reproduccionExplicita) {
+      reproduccionExplicita = true; detenido = false;
+    } else {
+      detenido = !detenido;
+      if (movimiento.matches) { reproduccionExplicita = false; detenido = false; }
+    }
+    programar();
+  });
+  carrusel.addEventListener("mouseenter", () => { sobre = true; programar(); });
+  carrusel.addEventListener("mouseleave", () => { sobre = false; programar(); });
+  carrusel.addEventListener("focusin", () => { foco = true; programar(); });
+  carrusel.addEventListener("focusout", e => { if (!carrusel.contains(e.relatedTarget)) { foco = false; programar(); } });
+  carrusel.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault(); irA(actual + (e.key === "ArrowRight" ? 1 : -1));
+    }
+  });
+  escenario.addEventListener("touchstart", e => { inicioX = e.changedTouches[0].clientX; }, {passive:true});
+  escenario.addEventListener("touchend", e => {
+    if (inicioX === null) return;
+    const delta = e.changedTouches[0].clientX - inicioX;
+    if (Math.abs(delta) > 40) irA(actual + (delta < 0 ? 1 : -1));
+    inicioX = null;
+  }, {passive:true});
+  movimiento.addEventListener("change", programar);
+  mostrar();
+  programar();
+});
+

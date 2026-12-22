@@ -1,53 +1,203 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const container = document.getElementById("donas-container");
+document.addEventListener("DOMContentLoaded", async () => {
+  const contenedor = document.getElementById("donas-container");
+  const ficha = document.getElementById("producto-dialog");
+  const imagenFicha = document.getElementById("producto-imagen");
+  const superficie = document.getElementById("superficie-visor");
+  const reducir = document.getElementById("reducir-visor");
+  const ampliar = document.getElementById("ampliar-visor");
+  const tiraGaleria = document.getElementById("galeria-miniaturas");
+  let vistaActual = null;
+  let seleccionado;
+  let zoom = 1, x = 0, y = 0, arrastre = null;
 
-  // Función para crear una tarjeta HTML
-  function createDonaCard({ name, price, image, category }) {
-    return `
-      <div class="col-md-3">
-        <div class="card h-100 border-0 custom-card">
-          <img src="assets/img-products/${image}.jpg" class="card-img-top" alt="${name}">
-          <div class="card-body">
-            <h5 class="card-title">${name}</h5>
-            <p class="card-text">Categoría: <strong>${category}</strong></p>
-            <p class="card-text">Precio: <strong class="price">$${price.toFixed(2)}</strong></p>
-            
-            <button class="btn btn-cart w-100 mt-auto">
-                Agregar al carrito &nbsp; <i class="bi bi-cart-plus"></i>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
+  function actualizarFoto() {
+    const escala = vistaActual?.escala || 1;
+    imagenFicha.style.setProperty("--visor-zoom", zoom * escala);
+    imagenFicha.style.setProperty("--origen-x", (vistaActual?.x ?? 50) + "%");
+    imagenFicha.style.setProperty("--origen-y", (vistaActual?.y ?? 50) + "%");
+    imagenFicha.style.setProperty("--foto-x", x + "px");
+    imagenFicha.style.setProperty("--foto-y", y + "px");
+    reducir.disabled = zoom <= 1;
+    ampliar.disabled = zoom >= 3;
   }
-
-  // Función para cargar los datos
-  async function loadDonas() {
-    try {
-      const response = await fetch("./assets/data/data_donas.json");
-
-      if (!response.ok) {
-        throw new Error("Error al cargar los datos");
+  function restablecer() {
+    zoom = 1; x = 0; y = 0; arrastre = null;
+    actualizarFoto();
+  }
+  function cambiarZoom(cambio) {
+    zoom = Math.max(1, Math.min(3, zoom + cambio));
+    const limiteX = superficie.clientWidth * (zoom - 1) / 2;
+    const limiteY = superficie.clientHeight * (zoom - 1) / 2;
+    x = Math.max(-limiteX, Math.min(limiteX, x));
+    y = Math.max(-limiteY, Math.min(limiteY, y));
+    actualizarFoto();
+  }
+  ampliar.addEventListener("click", () => cambiarZoom(.25));
+  reducir.addEventListener("click", () => cambiarZoom(-.25));
+  document.getElementById("reiniciar-visor").addEventListener("click", restablecer);
+  superficie.addEventListener("pointerdown", (e) => {
+    if (zoom <= 1 || e.button !== 0) return;
+    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    superficie.setPointerCapture(e.pointerId);
+  });
+  superficie.addEventListener("pointermove", (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const limiteX = superficie.clientWidth * (zoom - 1) / 2;
+    const limiteY = superficie.clientHeight * (zoom - 1) / 2;
+    x = Math.max(-limiteX, Math.min(limiteX, x + e.clientX - arrastre.x));
+    y = Math.max(-limiteY, Math.min(limiteY, y + e.clientY - arrastre.y));
+    arrastre.x = e.clientX; arrastre.y = e.clientY;
+    actualizarFoto();
+  });
+  superficie.addEventListener("lostpointercapture", () => { arrastre = null; });
+  function prepararGaleria(producto) {
+    const principal = rutaImagen(producto);
+    const vistas = [{ src: principal, nombre: "Foto principal", escala: 1, x: 50, y: 50 }];
+    // Las fotos adicionales se guardan en assets/img-products y se indican en gallery.
+    if (Array.isArray(producto.gallery)) {
+      for (const foto of producto.gallery) {
+        if (!foto || typeof foto.image !== "string" || !foto.image.trim()) continue;
+        vistas.push({ src: "assets/img-products/" + foto.image, nombre: foto.label || "Vista adicional", escala: 1, x: 50, y: 50 });
       }
-
-      const donas = await response.json(); // Parsear el JSON
-
-      /**
-       * Renderizar las tarjetas
-       * donas.map(createDonaCard).join("")
-       * Usamos el método map del array donas para recorrer cada objeto dentro del array.
-       * Por cada objeto, llama a la función createDonaCard, pasando el objeto como argumento.
-       * .join("") Toma el nuevo array de cadenas HTML generado por map y las une en una sola cadena,
-       * asegurando qque las cadenas se concatenen sin separadores entre ellas
-       */
-      const donaCards = donas.map((dona) => createDonaCard(dona)).join("");
-      container.innerHTML = donaCards;
-    } catch (error) {
-      console.error("Error al cargar los datos:", error);
-      container.innerHTML = `<p class="text-danger text-center">Hubo un error al cargar los datos.</p>`;
     }
+    // Recortes de la foto principal cuando no hay suficientes fotos adicionales.
+    if (vistas.length === 1) {
+      vistas.push(
+        { src: principal, nombre: "Detalle superior", escala: 1.8, x: 50, y: 25 },
+        { src: principal, nombre: "Detalle central", escala: 2, x: 50, y: 50 },
+        { src: principal, nombre: "Detalle inferior", escala: 1.8, x: 50, y: 75 },
+        { src: principal, nombre: "Detalle izquierdo", escala: 2, x: 25, y: 50 },
+        { src: principal, nombre: "Detalle derecho", escala: 2, x: 75, y: 50 }
+      );
+    }
+    tiraGaleria.replaceChildren();
+    const botones = vistas.map(vista => {
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "galeria-miniatura";
+      boton.setAttribute("aria-label", vista.nombre);
+      boton.title = vista.nombre;
+      const miniatura = document.createElement("img");
+      miniatura.src = vista.src;
+      miniatura.alt = "";
+      if (vista.escala > 1) {
+        miniatura.style.transformOrigin = vista.x + "% " + vista.y + "%";
+        miniatura.style.transform = "scale(" + vista.escala + ")";
+      }
+      boton.append(miniatura);
+      boton.addEventListener("click", () => seleccionarVista(vista, boton));
+      tiraGaleria.append(boton);
+      return boton;
+    });
+    function seleccionarVista(vista, boton) {
+      vistaActual = vista;
+      imagenFicha.src = vista.src;
+      imagenFicha.alt = producto.name.trim() + " · " + vista.nombre;
+      superficie.dataset.detalle = String(vista.escala > 1);
+      botones.forEach(b => b.setAttribute("aria-pressed", String(b === boton)));
+      restablecer();
+    }
+    seleccionarVista(vistas[0], botones[0]);
   }
 
-  // Cargar los datos al cargar la página
-  loadDonas();
+  function abrirFicha(producto) {
+    seleccionado = producto;
+    prepararGaleria(producto);
+    document.getElementById("producto-titulo").textContent = producto.name.trim();
+    document.getElementById("producto-descripcion").textContent =
+      producto.description || ("Producto de la categoria " + producto.category + ".");
+    document.getElementById("producto-precio").textContent = formatoPrecio(producto.price);
+    restablecer();
+    ficha.showModal();
+  }
+  document.getElementById("agregar-detalle").addEventListener("click", () => {
+    if (!seleccionado) return;
+    agregarProductoAlCarrito(seleccionado);
+    ficha.close();
+    abrirCarrito();
+  });
+
+  function crearTarjeta(producto) {
+    const columna = document.createElement("div");
+    columna.className = "col-12 col-sm-6 col-lg-3";
+    const tarjeta = document.createElement("article");
+    tarjeta.className = "custom-card";
+    const botonImagen = document.createElement("button");
+    botonImagen.type = "button";
+    botonImagen.className = "imagen-producto";
+    botonImagen.setAttribute("aria-label", "Ver ficha de " + producto.name.trim());
+    const imagen = document.createElement("img");
+    imagen.src = rutaImagen(producto);
+    imagen.alt = producto.name.trim();
+    imagen.loading = "lazy";
+    const pista = document.createElement("span");
+    pista.className = "ver-ficha";
+    pista.textContent = "Explorar imagen";
+    botonImagen.append(imagen, pista);
+    botonImagen.addEventListener("click", () => abrirFicha(producto));
+
+    const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
+    botonImagen.addEventListener("pointermove", (evento) => {
+      if (evento.pointerType !== "mouse" || movimientoReducido.matches) return;
+      const limites = botonImagen.getBoundingClientRect();
+      const x = (evento.clientX - limites.left) / limites.width - 0.5;
+      const y = (evento.clientY - limites.top) / limites.height - 0.5;
+      imagen.style.setProperty("--giro-x", (-y * 16) + "deg");
+      imagen.style.setProperty("--giro-y", (x * 16) + "deg");
+    });
+    const restablecer = () => {
+      imagen.style.removeProperty("--giro-x");
+      imagen.style.removeProperty("--giro-y");
+    };
+    botonImagen.addEventListener("pointerleave", restablecer);
+    botonImagen.addEventListener("pointercancel", restablecer);
+
+    const cuerpo = document.createElement("div");
+    cuerpo.className = "tarjeta-cuerpo";
+    const titulo = document.createElement("h2");
+    titulo.textContent = producto.name.trim();
+    const precio = document.createElement("p");
+    precio.className = "precio-tarjeta";
+    precio.textContent = formatoPrecio(producto.price);
+    const agregar = document.createElement("button");
+    agregar.type = "button";
+    agregar.className = "accion-principal";
+    agregar.textContent = "Agregar al carrito";
+    agregar.addEventListener("click", () => {
+      agregarProductoAlCarrito(producto);
+      abrirCarrito();
+    });
+    cuerpo.append(titulo, precio, agregar);
+    tarjeta.append(botonImagen, cuerpo);
+    columna.append(tarjeta);
+    return columna;
+  }
+
+  try {
+    let catalogo = window.donasLocales;
+    if (window.location.protocol !== "file:") {
+      try {
+        const respuesta = await fetch("./assets/data/data_donas.json");
+        if (!respuesta.ok) throw new Error("No se pudo cargar el catálogo");
+        const datos = await respuesta.json();
+        if (!Array.isArray(datos)) throw new Error("Catálogo inválido");
+        catalogo = datos;
+      } catch (error) {
+        console.warn("Se usará el catálogo local.", error);
+      }
+    }
+    if (!Array.isArray(catalogo)) throw new Error("Catálogo inválido");
+    contenedor.replaceChildren(...catalogo.map(crearTarjeta));
+  } catch (error) {
+    console.error(error);
+    contenedor.textContent = "No se pudo cargar el catálogo de donas.";
+  }
 });
+
+function rutaImagen(producto) {
+  return "assets/img-products/" + producto.image + ".jpg";
+}
+
+function formatoPrecio(precio) {
+  return "$" + Number(precio).toFixed(2);
+}
