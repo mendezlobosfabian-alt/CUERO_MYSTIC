@@ -513,11 +513,6 @@ dialog::backdrop { background: #21151c88; }
 }
 
 /* Logo de la tienda */
-.marca-tienda {
-  display: flex;
-  justify-content: center;
-  margin: 0 auto 1.25rem;
-}
 .marca-imagen {
   position: relative;
   width: clamp(170px, 25vw, 240px);
