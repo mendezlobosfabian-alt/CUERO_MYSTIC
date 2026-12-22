@@ -15,14 +15,22 @@ Este proyecto es una implementación de un carrito de compras dinámico utilizan
 
 3. **Contador dinámico:**
 
-   - Se actualiza automáticamente para reflejar el número total de productos únicos en el carrito.
+   - Se actualiza automáticamente para reflejar el número total de unidades en el carrito.
 
 4. **Visualización del carrito:**
 
-   - Interfaz con un offcanvas para mostrar los productos agregados y el subtotal.
+   - Panel lateral con productos, controles de cantidad y subtotal.
 
-5. **Enviar pedido por WhatsApp:**
+5. **Fichas de producto:**
+
+   - Las imágenes se inclinan al pasar el cursor sobre ellas.
+   - Al pulsar una imagen se abre su descripción y se puede agregar el producto al carrito.
+
+6. **Enviar pedido por WhatsApp:**
    - Función para generar un mensaje con los productos del carrito y abrir WhatsApp Web o la aplicación móvil con el mensaje predefinido.
+   - El número de destino se configura en `numeroWhatsApp` en `assets/js/app.js`, con código de país y sin el signo +.
+
+Las descripciones se editan en el campo `description` de `assets/data/data_donas.json`. Son descripciones generales del catálogo. Confirma los ingredientes y alérgenos con el proveedor antes de publicar información alimentaria.
 
 ## Instalación y uso
 
@@ -36,6 +44,19 @@ Este proyecto es una implementación de un carrito de compras dinámico utilizan
 
    ```
    Navega al directorio del proyecto y abre `index.html`.
+
+   También puedes iniciar un servidor local desde el directorio del proyecto:
+
+   ```bash
+   python -m http.server 8000
+   ```
+
+   Abre http://localhost:8000 en el navegador. Si modificas el catálogo JSON y
+   quieres abrir el archivo HTML directamente, actualiza su copia local con
+
+   ```bash
+   node scripts/sincronizar-catalogo.cjs
+   ```
    ```
 
 ## Tecnologías utilizadas
@@ -43,7 +64,7 @@ Este proyecto es una implementación de un carrito de compras dinámico utilizan
 - **HTML5**
 - **CSS3**
 - **JavaScript (ES6)**
-- **Bootstrap 5** (Offcanvas y diseño responsivo)
+- **Bootstrap 5** (estilos de diseño)
 
 ## Capturas de pantalla
 
@@ -70,3 +91,23 @@ Carrito de Compras con productos
 #### ⭐ **Déjanos una estrella en GitHub**:
    - Dicen que trae buena suerte 🍀.
 **Gracias por tu apoyo 🤓.**
+
+
+## Galería de cada producto
+
+Al pulsar una foto se abre la galería con miniaturas y zoom. Si el producto
+solo tiene una foto, las miniaturas adicionales muestran recortes de detalle.
+
+Para mostrar ángulos reales, guarda las fotos en `assets/img-products/` y
+añade al producto del catálogo un campo como este:
+
+```json
+"gallery": [
+  { "image": "dona_lateral.jpg", "label": "Vista lateral" },
+  { "image": "dona_posterior.jpg", "label": "Vista posterior" }
+]
+```
+
+Después ejecuta `node scripts/sincronizar-catalogo.cjs` para actualizar la copia
+local usada al abrir `index.html` directamente.
+"# CUERO_MYSTIC" 
