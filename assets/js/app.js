@@ -4,7 +4,7 @@ const listaCarrito = document.getElementById("carrito-items");
 const botonCarrito = document.getElementById("abrir-carrito");
 const botonWhatsApp = document.getElementById("enviar-whatsapp");
 // Número existente de la tienda, en formato internacional sin el signo +.
-const numeroWhatsApp = "573213872648"; //aqui va el numero de whatsapp de la tienda
+const numeroWhatsApp = "+56994151128"; //aqui va el numero de whatsapp de la tienda
 
 function abrirCarrito() {
   if (!dialogCarrito.open) dialogCarrito.showModal();
