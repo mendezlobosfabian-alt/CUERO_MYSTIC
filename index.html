@@ -66,7 +66,7 @@
         </div>
         <div class="carrusel-miniaturas" aria-label="Todas las fotografías"></div>
       </section>
-      <h1 class="text-center fw-bold">Bienvenidos a Tu Tienda de Donas 🍩</h1>
+      <h1 class="text-center fw-bold">Bienvenidos a nuestra tienda</h1>
       <div id="donas-container" class="row g-4 mt-4"></div>
     </div>
 
@@ -88,7 +88,7 @@
           </div>
         </div>
         <div class="producto-info">
-          <p class="etiqueta">Ficha del producto</p>
+          <p class="etiqueta">Ficha del Producto</p>
           <h2 id="producto-titulo"></h2>
           <strong>Características</strong>
           <p id="producto-descripcion"></p>
@@ -100,18 +100,19 @@
 
     <dialog id="carrito-dialog" class="carrito-dialog" aria-labelledby="carrito-titulo">
       <div class="carrito-cabecera">
-        <h2 id="carrito-titulo">Carrito de compras</h2>
+        <h2 id="carrito-titulo">Carrito de Compras</h2>
         <button type="button" class="cerrar-dialog" data-cerrar="carrito-dialog" aria-label="Cerrar carrito">×</button>
       </div>
       <div id="carrito-items" class="carrito-items"></div>
       <div class="carrito-pie">
-        <p class="carrito-total"><strong>Subtotal</strong><strong id="subtotal">$0.00</strong></p>
+        <p class="carrito-total"><strong>Subtotal</strong><strong id="subtotal">$0.000</strong></p>
         <button type="button" id="enviar-whatsapp" class="accion-principal">Enviar pedido por WhatsApp</button>
       </div>
     </dialog>
     <p id="aviso-carrito" class="visually-hidden" role="status" aria-live="polite"></p>
 
-
+    // LLAMADO A JS
+    
     <script src="assets/js/data_donas.js"></script>
     <script src="assets/js/obtener_productos.js?v=precios-2"></script>
     <script src="assets/js/carrusel.js?v=2"></script>

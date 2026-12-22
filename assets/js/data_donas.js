@@ -5,14 +5,14 @@ window.donasLocales = [
     "price": 55500,
     "image": "maletin",
     "category": "cuero_bolso",
-    "description": "Maletín de 2 compartimientos con cierre, color café, ."
+    "description": "Maletín de 2 compartimientos con cierre, color café."
   },
   {
-    "name": "Paquete de 3 donas Glaseadas",
-    "price": 29.9,
-    "image": "donas_02",
-    "category": "dona",
-    "description": "Tres donas con cobertura de glaseado dulce."
+    "name": "Coleccion de pulseras",
+    "price": 15000,
+    "image": "pulseras",
+    "category": "artesania",
+    "description": "Colección de pulseras de cuero y piedras naturales."
   },
   {
     "name": "Dona de Fresa ",
