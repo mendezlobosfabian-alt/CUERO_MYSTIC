@@ -42,11 +42,11 @@
     "description": "Cartera de cuero color rojo."
   },
   {
-    "name": "Dona de Chocolate con MÁS Chocolate ",
-    "price": 10.9,
-    "image": "donas_07",
-    "category": "dona",
-    "description": "Dona de chocolate con una cobertura adicional de chocolate."
+    "name": "Monedero ",
+    "price": 10500,
+    "image": "monedero",
+    "category": "diversos",
+    "description": "Monedero de cuero color café con un broche."
   },
   {
     "name": "Paquete de 3 donas de Chocolate ",
