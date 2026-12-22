@@ -2,7 +2,7 @@
 window.donasLocales = [
   {
     "name": "Maletín de ejecutivo",
-    "price": 45.5,
+    "price": 45.50,
     "image": "maletin",
    "category": "cuero_bolso",
     "description": "Maletín de 2 compartimientos con cierre, color café, ."
