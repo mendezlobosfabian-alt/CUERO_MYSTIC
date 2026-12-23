@@ -62,5 +62,12 @@ window.donasLocales = [
     "image": "cinturon",
     "category": "salida",
     "description": "Cinturón de cuero color negro."
+  },
+  {
+    "name": "Banano Cruzado",
+    "price": 23999,
+    "image": "banano_cruzado",
+    "category": "salida",
+    "description": "Banano cruzado con tres cierres y una correa."
   }
 ];
