@@ -76,5 +76,12 @@ window.donasLocales = [
     "image": "carteras",
     "category": "salida",
     "description": "Sed de carteras de cuero, con cierre y broche."
+  },
+    {
+    "name": "Billetera",
+    "price": 24999,
+    "image": "billetera",
+    "category": "uso diario",
+    "description": "Billetera de cuero de 3 compartimientos."
   }
 ];
