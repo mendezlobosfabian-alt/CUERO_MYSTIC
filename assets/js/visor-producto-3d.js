@@ -184,7 +184,7 @@ function abrir(producto) {
   viewer = createOrbitViewer(THREE, canvas, model.root, {
     RoomEnvironment,
     fov: 31,
-    exposure: 0.92,
+    exposure: 0.84,
     toneMapping: 'agx',
     margin: 1.04,
     autoRotate: spinEnabled,

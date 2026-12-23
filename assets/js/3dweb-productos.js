@@ -132,6 +132,7 @@ function applyPhotoLeatherPatch(THREE, tracker, mat, src, crop, {
   tile = true,
   repeat = 1,
   bumpScale = 0.018,
+  baseColor = null,
   onReady = null,
   toneCtrl = null,
   role = 'primary',
@@ -148,7 +149,7 @@ function applyPhotoLeatherPatch(THREE, tracker, mat, src, crop, {
       const sw = Math.max(16, Math.min(iw - sx, Math.round(crop[2] * iw)));
       const sh = Math.max(16, Math.min(ih - sy, Math.round(crop[3] * ih)));
 
-      const size = tile ? 256 : 512;
+      const size = 512;
       const c = document.createElement('canvas');
       c.width = tile ? size : sw;
       c.height = tile ? size : sh;
@@ -162,6 +163,25 @@ function applyPhotoLeatherPatch(THREE, tracker, mat, src, crop, {
         ctx.save(); ctx.translate(size, size); ctx.scale(-1, -1); ctx.drawImage(img, sx, sy, sw, sh, 0, 0, half, half); ctx.restore();
       } else {
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      }
+
+      if (tile && baseColor) {
+        const pixels = ctx.getImageData(0, 0, c.width, c.height);
+        const data = pixels.data;
+        let r = 0, g = 0, b = 0, count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
+        }
+        const target = new THREE.Color(baseColor).getHex();
+        const targetRgb = [(target >> 16) & 255, (target >> 8) & 255, target & 255];
+        const average = [r / count, g / count, b / count];
+        const scale = targetRgb.map((value, i) => value / Math.max(24, average[i]));
+        for (let i = 0; i < data.length; i += 4) {
+          data[i] = Math.min(255, data[i] * scale[0]);
+          data[i + 1] = Math.min(255, data[i + 1] * scale[1]);
+          data[i + 2] = Math.min(255, data[i + 2] * scale[2]);
+        }
+        ctx.putImageData(pixels, 0, 0);
       }
 
       // Genera mapa de relieve (bump) en escala de grises a partir de la textura real
@@ -183,16 +203,20 @@ function applyPhotoLeatherPatch(THREE, tracker, mat, src, crop, {
       map.wrapS = map.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
       if (tile) map.repeat.set(repeat, repeat);
 
-      const bumpMap = new THREE.CanvasTexture(bc);
-      bumpMap.wrapS = bumpMap.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
-      if (tile) bumpMap.repeat.set(repeat, repeat);
+      const bumpMap = mat.bumpMap ? null : new THREE.CanvasTexture(bc);
+      if (bumpMap) {
+        bumpMap.wrapS = bumpMap.wrapT = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        if (tile) bumpMap.repeat.set(repeat, repeat);
+      }
 
       tracker.track(() => map.dispose());
-      tracker.track(() => bumpMap.dispose());
+      if (bumpMap) tracker.track(() => bumpMap.dispose());
 
       mat.map = map;
-      mat.bumpMap = bumpMap;
-      mat.bumpScale = bumpScale;
+      if (bumpMap) {
+        mat.bumpMap = bumpMap;
+        mat.bumpScale = bumpScale;
+      }
       mat.color.setHex(0xffffff);
       mat.needsUpdate = true;
 
@@ -244,6 +268,53 @@ function createToneController(THREE, tracker) {
     return '#' + c.getHexString();
   }
 
+  function tintSourceTexture(sourceMap, hex) {
+    const source = sourceMap?.image;
+    const width = source?.naturalWidth || source?.videoWidth || source?.width;
+    const height = source?.naturalHeight || source?.videoHeight || source?.height;
+    if (!source || !width || !height || typeof document === 'undefined') return null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.drawImage(source, 0, 0, width, height);
+      const pixels = ctx.getImageData(0, 0, width, height);
+      const color = new THREE.Color(hex);
+      const srgb = color.getHex();
+      const tr = (srgb >> 16) & 255;
+      const tg = (srgb >> 8) & 255;
+      const tb = srgb & 255;
+      const data = pixels.data;
+      let averageLuminance = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        averageLuminance += (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+      }
+      averageLuminance /= Math.max(1, data.length / 4);
+      for (let i = 0; i < data.length; i += 4) {
+        const luminance = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        // Keep the photo's grain and worn highlights while shifting its base hue.
+        const value = Math.max(0.45, Math.min(1.65, 1 + (luminance - averageLuminance) * 4));
+        data[i] = Math.min(255, tr * value);
+        data[i + 1] = Math.min(255, tg * value);
+        data[i + 2] = Math.min(255, tb * value);
+      }
+      ctx.putImageData(pixels, 0, 0);
+      const map = new THREE.CanvasTexture(canvas);
+      if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = sourceMap.wrapS;
+      map.wrapT = sourceMap.wrapT;
+      map.repeat.copy(sourceMap.repeat);
+      map.offset.copy(sourceMap.offset);
+      map.rotation = sourceMap.rotation || 0;
+      tracker.track(() => map.dispose());
+      return map;
+    } catch {
+      return null;
+    }
+  }
+
   function setTone(toneId = 'original') {
     const preset = LEATHER_TONES.find((t) => t.id === toneId) || LEATHER_TONES[0];
     activeTone = preset.id;
@@ -258,17 +329,21 @@ function createToneController(THREE, tracker) {
       let nextMap = entry.cache.get(preset.id);
       if (!nextMap) {
         const isSec = entry.role === 'secondary';
-        const { map } = makeLeatherTextures(THREE, tracker, {
-          base: isSec ? shiftHex(preset.base, 0.74) : preset.base,
-          dark: isSec ? shiftHex(preset.dark, 0.74) : preset.dark,
-          light: isSec ? shiftHex(preset.light, 0.78) : preset.light,
-          seed: entry.origOpts.seed ?? 1337,
-          edgeBurnish: entry.origOpts.edgeBurnish ?? false,
-          mottleStrength: entry.origOpts.mottleStrength ?? 0.42,
-          repeat: entry.origOpts.repeat ?? 1,
-          suede: entry.origOpts.suede ?? false,
-        });
-        nextMap = map;
+        const targetBase = isSec ? shiftHex(preset.base, 0.74) : preset.base;
+        nextMap = tintSourceTexture(entry.origMap, targetBase);
+        if (!nextMap) {
+          const { map } = makeLeatherTextures(THREE, tracker, {
+            base: targetBase,
+            dark: isSec ? shiftHex(preset.dark, 0.74) : preset.dark,
+            light: isSec ? shiftHex(preset.light, 0.78) : preset.light,
+            seed: entry.origOpts.seed ?? 1337,
+            edgeBurnish: entry.origOpts.edgeBurnish ?? false,
+            mottleStrength: entry.origOpts.mottleStrength ?? 0.42,
+            repeat: entry.origOpts.repeat ?? 1,
+            suede: entry.origOpts.suede ?? false,
+          });
+          nextMap = map;
+        }
         entry.cache.set(preset.id, nextMap);
       }
       entry.mat.map = nextMap;
@@ -285,6 +360,7 @@ function createToneController(THREE, tracker) {
     const entry = entries.find((e) => e.mat === mat);
     if (!entry) return;
     entry.origMap = nextOrigMap;
+    entry.cache.clear();
     entry.cache.set('original', nextOrigMap);
   }
 
@@ -529,9 +605,6 @@ function buildMaletin(THREE, opts = {}) {
   const matTrim = makeLeatherMat(THREE, tracker, {
     base: '#431f0f', dark: '#1e0c05', light: '#6c3419', roughness: 0.40, seed: 109, toneCtrl, role: 'secondary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matTrim, 'assets/img-products/maletin.jpg', [0.12, 0.38, 0.72, 0.47], {
-    tile: true, repeat: 1.2, bumpScale: 0.014, onReady, toneCtrl, role: 'secondary',
-  });
   const matGunmetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x2f3136, roughness: 0.26, metalness: 0.9 });
   const matZipper = pbrMaterial(THREE, 'rubber', { color: 0x161618, roughness: 0.72, texture: false });
 
@@ -749,8 +822,8 @@ function buildAjustador(THREE, opts = {}) {
   const matCuero = makeLeatherMat(THREE, tracker, {
     base: '#6e3218', dark: '#311207', light: '#a6522a', roughness: 0.54, bumpScale: 0.022, mottleStrength: 0.46, seed: 301, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCuero, 'assets/img-products/ajustador.jpg', [0.30, 0.34, 0.45, 0.38], {
-    tile: true, repeat: 1.25, bumpScale: 0.012, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matCuero, 'assets/img-products/ajustador.jpg', [0.42, 0.46, 0.22, 0.16], {
+    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#6e3218', onReady, toneCtrl, role: 'primary',
   });
   const matCorrea = makeLeatherMat(THREE, tracker, {
     base: '#542410', dark: '#240e05', light: '#813d1e', roughness: 0.48, bumpScale: 0.018, mottleStrength: 0.38, seed: 302, toneCtrl, role: 'secondary',
@@ -903,8 +976,8 @@ function buildBolsoChocolate(THREE, opts = {}) {
   const matChoco = makeLeatherMat(THREE, tracker, {
     base: '#4a281c', dark: '#1f0e08', light: '#78432d', roughness: 0.50, mottleStrength: 0.54, seed: 401, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matChoco, 'assets/img-products/bolso.jpg', [0.25, 0.29, 0.50, 0.38], {
-    tile: true, repeat: 1.2, bumpScale: 0.014, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matChoco, 'assets/img-products/bolso.jpg', [0.32, 0.24, 0.34, 0.23], {
+    tile: true, repeat: 1.1, bumpScale: 0.014, baseColor: '#4a281c', onReady, toneCtrl, role: 'primary',
   });
   const matOscuro = makeLeatherMat(THREE, tracker, {
     base: '#361b12', dark: '#170a06', light: '#5c3222', roughness: 0.52, mottleStrength: 0.42, seed: 402, toneCtrl, role: 'secondary',
@@ -1064,8 +1137,8 @@ function buildBanano(THREE, opts = {}) {
   const matCrazy = makeLeatherMat(THREE, tracker, {
     base: '#6f3318', dark: '#2b1106', light: '#b0592b', roughness: 0.54, mottleStrength: 0.64, seed: 501, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCrazy, 'assets/img-products/banano.jpg', [0.28, 0.48, 0.48, 0.34], {
-    tile: true, repeat: 1.15, bumpScale: 0.014, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matCrazy, 'assets/img-products/banano.jpg', [0.42, 0.54, 0.28, 0.20], {
+    tile: true, repeat: 1.1, bumpScale: 0.014, baseColor: '#6f3318', onReady, toneCtrl, role: 'primary',
   });
   const matCorrea = makeLeatherMat(THREE, tracker, {
     base: '#512512', dark: '#240f07', light: '#7c3f22', roughness: 0.52, mottleStrength: 0.42, seed: 502, toneCtrl, role: 'secondary',
@@ -1175,8 +1248,8 @@ function buildCartera(THREE, opts = {}) {
   const matRojo = makeLeatherMat(THREE, tracker, {
     base: '#8d2e25', dark: '#47120e', light: '#b84a3d', roughness: 0.50, mottleStrength: 0.46, seed: 601, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matRojo, 'assets/img-products/cartera.jpg', [0.26, 0.30, 0.48, 0.43], {
-    tile: true, repeat: 1.1, bumpScale: 0.012, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matRojo, 'assets/img-products/cartera.jpg', [0.31, 0.32, 0.32, 0.28], {
+    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#8d2e25', onReady, toneCtrl, role: 'primary',
   });
   const matFuelle = makeLeatherMat(THREE, tracker, {
     base: '#566b77', dark: '#314048', light: '#768f9c', roughness: 0.80, suede: true, seed: 602,
@@ -1316,8 +1389,8 @@ function buildMonedero(THREE, opts = {}) {
   const matMiel = makeLeatherMat(THREE, tracker, {
     base: '#a05e2e', dark: '#623315', light: '#c98048', roughness: 0.54, mottleStrength: 0.45, seed: 701, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matMiel, 'assets/img-products/monedero.jpg', [0.16, 0.20, 0.68, 0.51], {
-    tile: true, repeat: 1.15, bumpScale: 0.012, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matMiel, 'assets/img-products/monedero.jpg', [0.23, 0.22, 0.28, 0.18], {
+    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#a05e2e', onReady, toneCtrl, role: 'primary',
   });
   const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xeed9b0, roughness: 0.88, texture: false });
   const matPewter = pbrMaterial(THREE, 'brushedMetal', { color: 0x5c5b59, roughness: 0.34, metalness: 0.86 });
@@ -1419,8 +1492,8 @@ function buildBolsito(THREE, opts = {}) {
   const matCamel = makeLeatherMat(THREE, tracker, {
     base: '#a96e43', dark: '#6f4324', light: '#cd9063', roughness: 0.48, mottleStrength: 0.30, seed: 801, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCamel, 'assets/img-products/bolsito.jpg', [0.22, 0.30, 0.56, 0.46], {
-    tile: true, repeat: 1.15, bumpScale: 0.012, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matCamel, 'assets/img-products/bolsito.jpg', [0.42, 0.56, 0.22, 0.13], {
+    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#a96e43', onReady, toneCtrl, role: 'primary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb5954f, roughness: 0.28, metalness: 0.9 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xf4ead8, roughness: 0.85, texture: false });
@@ -1523,8 +1596,8 @@ function buildCinturon(THREE, opts = {}) {
   const matExt = makeLeatherMat(THREE, tracker, {
     base: '#3d2117', dark: '#180b07', light: '#6b3f2c', roughness: 0.48, bumpScale: 0.02, seed: 901, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matExt, 'assets/img-products/cinturon.jpg', [0.30, 0.16, 0.42, 0.28], {
-    tile: true, repeat: 1.15, bumpScale: 0.016, onReady, toneCtrl, role: 'primary',
+  applyPhotoLeatherPatch(THREE, tracker, matExt, 'assets/img-products/cinturon.jpg', [0.31, 0.18, 0.30, 0.18], {
+    tile: true, repeat: 1.1, bumpScale: 0.016, baseColor: '#3d2117', onReady, toneCtrl, role: 'primary',
   });
   const matGamuza = makeLeatherMat(THREE, tracker, {
     base: '#744d38', dark: '#4d3020', light: '#9c6e55', roughness: 0.88, suede: true, seed: 905,
