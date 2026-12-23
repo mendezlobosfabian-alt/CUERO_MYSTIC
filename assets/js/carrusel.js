@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (coleccion.length) productos = coleccion;
   if (!productos.length) { carrusel.hidden = true; return; }
 
-  let actual = 0, temporizador = null, detenido = false, sobre = false, foco = false, inicioX = null, reproduccionExplicita = false;
+  let actual = 0, temporizador = null, detenido = false, sobre = false, foco = false, inicioX = null, reproduccionExplicita = false, clickProducto = null;
   let arrastre = null, ignorarClickHasta = 0;
   const movimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
   const tarjetas = productos.map((producto, i) => {
@@ -35,7 +35,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     boton.append(imagen);
     boton.addEventListener("click", (evento) => {
       if (Date.now() < ignorarClickHasta) { evento.preventDefault(); return; }
-      if (i !== actual) { irA(i); return; }
+      clearTimeout(clickProducto);
+      clickProducto = setTimeout(() => {
+        if (i !== actual) irA(i);
+        clickProducto = null;
+      }, 260);
+    });
+    boton.addEventListener("dblclick", (evento) => {
+      evento.preventDefault();
+      clearTimeout(clickProducto);
+      clickProducto = null;
       document.dispatchEvent(new CustomEvent("ver-producto", { detail: producto }));
     });
     escenario.append(boton);
