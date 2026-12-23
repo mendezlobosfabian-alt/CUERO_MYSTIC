@@ -135,9 +135,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     clearInterval(temporizador);
     arrastre = { id: e.pointerId, x: e.clientX, moved: false, progreso: 0 };
     escenario.classList.add("arrastrando");
-    escenario.setPointerCapture(e.pointerId);
   });
-  escenario.addEventListener("pointermove", e => {
+  window.addEventListener("pointermove", e => {
     if (!arrastre || e.pointerId !== arrastre.id) return;
     const delta = e.clientX - arrastre.x;
     if (Math.abs(delta) > 8) arrastre.moved = true;
@@ -157,8 +156,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       programar();
     }
   }
-  escenario.addEventListener("pointerup", terminarArrastre);
-  escenario.addEventListener("pointercancel", e => {
+  window.addEventListener("pointerup", terminarArrastre);
+  window.addEventListener("pointercancel", e => {
     if (arrastre?.id !== e.pointerId) return;
     arrastre = null;
     escenario.classList.remove("arrastrando");
