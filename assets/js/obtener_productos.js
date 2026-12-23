@@ -231,16 +231,24 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (ordenar.value === "valoracion") visibles.sort((a, b) =>
         window.MysticRatings.valor(b.producto) - window.MysticRatings.valor(a.producto) || a.i - b.i);
       const foco = contenedor.contains(document.activeElement) ? document.activeElement : null;
-      contenedor.replaceChildren(...visibles.map(x => x.tarjeta));
-      window.MysticFavoritos.refrescar();
-      if (foco) {
-        if (contenedor.contains(foco)) foco.focus({ preventScroll: true });
-        else vista.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+      const aplicarCambios = () => {
+        contenedor.replaceChildren(...visibles.map(x => x.tarjeta));
+        window.MysticFavoritos.refrescar();
+        if (foco) {
+          if (contenedor.contains(foco)) foco.focus({ preventScroll: true });
+          else vista.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
+        }
+        resultados.textContent = visibles.length === 0 ?
+          (vistaActual && !consulta && !categoria.value ? "Aún no tienes productos favoritos." : "No encontramos productos con esos filtros.") :
+          `${visibles.length} ${visibles.length === 1 ? "producto" : "productos"}`;
+        limpiar.hidden = !consulta && !categoria.value && !vistaActual && ordenar.value === "original";
+      };
+      const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!movimientoReducido && typeof document.startViewTransition === "function" && tarjetas.every(t => t.isConnected || visibles.some(v => v.tarjeta === t))) {
+        document.startViewTransition(aplicarCambios);
+      } else {
+        aplicarCambios();
       }
-      resultados.textContent = visibles.length === 0 ?
-        (vistaActual && !consulta && !categoria.value ? "Aún no tienes productos favoritos." : "No encontramos productos con esos filtros.") :
-        `${visibles.length} ${visibles.length === 1 ? "producto" : "productos"}`;
-      limpiar.hidden = !consulta && !categoria.value && !vistaActual && ordenar.value === "original";
     }
     const segmentos = window.Mystic3DWeb.rubberSegment(vista, { onChange: ({ index }) => {
       vistaActual = index;
