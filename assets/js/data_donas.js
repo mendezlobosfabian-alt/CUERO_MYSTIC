@@ -83,5 +83,26 @@ window.donasLocales = [
     "image": "billetera",
     "category": "uso diario",
     "description": "Billetera de cuero de 3 compartimientos."
+  },
+  {
+    "name": "Mochila",
+    "price": 49990,
+    "image": "mochila",
+    "category": "uso diario",
+    "description": "Mochila con 2 cierres y 5 compartimientos."
+  },
+  {
+    "name": "Porta Documento",
+    "price": 15999,
+    "image": "porta_documento",
+    "category": "uso diario",
+    "description": "Porta documento de cuero de 7 compartimientos."
+  },
+  {
+    "name": "Pulsera",
+    "price": 12999,
+    "image": "pulsera",
+    "category": "paseo",
+    "description": "Pulsera con broche metálico"
   }
 ];
