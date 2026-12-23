@@ -298,7 +298,10 @@ dialog::backdrop { background: #21151c88; }
   overflow: hidden;
   perspective: 1100px;
   touch-action: pan-y;
+  cursor: grab;
 }
+.carrusel-escenario.arrastrando { cursor: grabbing; }
+.carrusel-escenario.arrastrando .carrusel-foto { transition: none; user-select: none; }
 .carrusel-foto {
   position: absolute;
   top: 50%;

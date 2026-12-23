@@ -68,6 +68,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       tarjeta.setAttribute("aria-label", distancia === 0
         ? "Ver ficha de " + productos[i].name.trim()
         : "Mostrar " + productos[i].name.trim());
+      tarjeta.style.transform = "";
+      tarjeta.style.opacity = "";
+      tarjeta.style.zIndex = "";
+      tarjeta.style.pointerEvents = "";
     });
     nombre.textContent = productos[actual].name.trim();
     miniaturas.forEach((boton, i) => {
@@ -86,6 +90,18 @@ document.addEventListener("DOMContentLoaded", async () => {
     actual = (i + productos.length) % productos.length;
     mostrar();
     programar();
+  }
+  function dibujarArrastre(progreso) {
+    tarjetas.forEach((tarjeta, i) => {
+      let distancia = (i - actual + productos.length) % productos.length;
+      if (distancia > productos.length / 2) distancia -= productos.length;
+      const pos = distancia + progreso;
+      const magnitud = Math.abs(pos);
+      tarjeta.style.transform = `translate(calc(-50% + ${pos * 38}vw), -50%) translateZ(${Math.max(-300, 40 - magnitud * 150)}px) rotateY(${-pos * 26}deg) scale(${Math.max(.58, 1 - magnitud * .17)})`;
+      tarjeta.style.opacity = String(Math.max(0, 1 - Math.max(0, magnitud - 1) * .55));
+      tarjeta.style.zIndex = String(10 - Math.round(magnitud));
+      tarjeta.style.pointerEvents = magnitud < 1.8 ? "auto" : "none";
+    });
   }
   function programar() {
     clearInterval(temporizador);
@@ -117,24 +133,39 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   escenario.addEventListener("pointerdown", e => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    arrastre = { id: e.pointerId, x: e.clientX, moved: false };
+    clearInterval(temporizador);
+    arrastre = { id: e.pointerId, x: e.clientX, moved: false, progreso: 0 };
+    escenario.classList.add("arrastrando");
     escenario.setPointerCapture(e.pointerId);
   });
   escenario.addEventListener("pointermove", e => {
     if (!arrastre || e.pointerId !== arrastre.id) return;
-    if (Math.abs(e.clientX - arrastre.x) > 8) arrastre.moved = true;
+    const delta = e.clientX - arrastre.x;
+    if (Math.abs(delta) > 8) arrastre.moved = true;
+    arrastre.progreso = -delta / Math.max(160, escenario.clientWidth * 0.38);
+    dibujarArrastre(arrastre.progreso);
   });
   function terminarArrastre(e) {
     if (!arrastre || e.pointerId !== arrastre.id) return;
-    const delta = e.clientX - arrastre.x;
-    if (Math.abs(delta) > 40) {
-      ignorarClickHasta = Date.now() + 350;
-      irA(actual + (delta < 0 ? 1 : -1));
-    }
+    const progreso = arrastre.progreso;
+    const seMovio = arrastre.moved;
     arrastre = null;
+    escenario.classList.remove("arrastrando");
+    if (seMovio) {
+      ignorarClickHasta = Date.now() + 350;
+      irA(actual + Math.round(progreso));
+    } else {
+      programar();
+    }
   }
   escenario.addEventListener("pointerup", terminarArrastre);
-  escenario.addEventListener("pointercancel", () => { arrastre = null; });
+  escenario.addEventListener("pointercancel", e => {
+    if (arrastre?.id !== e.pointerId) return;
+    arrastre = null;
+    escenario.classList.remove("arrastrando");
+    mostrar();
+    programar();
+  });
   movimiento.addEventListener("change", programar);
   mostrar();
   programar();
