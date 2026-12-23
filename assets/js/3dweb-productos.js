@@ -1,4 +1,4 @@
-// Modelos 3D PBR esculpidos para los 9 productos de Mystic Leather (3DWEB).
+// Modelos 3D PBR esculpidos para Mystic Leather (fieles a las fotografías reales).
 import {
   bevelBox,
   latheProfile,
@@ -8,7 +8,6 @@ import {
   pbrMaterial,
   contactShadow,
 } from './3dweb/studio-3d.mjs';
-import { craftLeatherBag } from './3dweb/models-3d.mjs';
 
 function tagPart(node, partId) {
   if (!node || !partId) return node;
@@ -26,6 +25,7 @@ function makeTracker() {
   return {
     track(fn) {
       if (typeof fn === 'function') extra.add(fn);
+      return fn;
     },
     dispose() {
       for (const fn of extra) fn();
@@ -34,617 +34,1348 @@ function makeTracker() {
   };
 }
 
-function addShadow(THREE, root, tracker, w = 2.8, d = 1.8) {
-  const shadow = contactShadow(THREE, w, d, 0.001, 0.82);
+function addShadow(THREE, root, tracker, w = 2.6, d = 1.6, y = 0.001, opacity = 0.78) {
+  const shadow = contactShadow(THREE, w, d, y, opacity);
   tracker.track(() => shadow.dispose());
   root.add(shadow.mesh);
 }
 
-// 1. Maletín de ejecutivo (2 compartimientos con cierre, color café)
+// Textura procedural con pátina/veteado de cuero real (evita colores planos)
+function makeLeatherTextures(THREE, tracker, {
+  base = '#6b3820',
+  dark = '#36190d',
+  light = '#9d5b34',
+  size = 256,
+  seed = 1337,
+  edgeBurnish = false,
+  mottleStrength = 0.42,
+  repeat = 1,
+  suede = false,
+} = {}) {
+  if (typeof document === 'undefined') return { map: null, bumpMap: null };
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // Manchas suaves tipo crazy-horse / pull-up
+  const blobs = suede ? 45 : 70;
+  for (let i = 0; i < blobs; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = (0.08 + rand() * 0.24) * size;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const col = rand() > 0.46 ? light : dark;
+    grad.addColorStop(0, col);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = mottleStrength * (0.28 + rand() * 0.42);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Grano fino de cuero
+  const grain = document.createElement('canvas');
+  grain.width = grain.height = size;
+  const gctx = grain.getContext('2d');
+  gctx.fillStyle = '#808080';
+  gctx.fillRect(0, 0, size, size);
+  const gImg = gctx.getImageData(0, 0, size, size);
+  const cImg = ctx.getImageData(0, 0, size, size);
+  const amp = suede ? 26 : 16;
+  for (let i = 0; i < size * size * 4; i += 4) {
+    const n = (rand() - 0.5) * 2;
+    const dv = n * amp;
+    cImg.data[i] = Math.max(0, Math.min(255, cImg.data[i] + dv * 0.55));
+    cImg.data[i + 1] = Math.max(0, Math.min(255, cImg.data[i + 1] + dv * 0.48));
+    cImg.data[i + 2] = Math.max(0, Math.min(255, cImg.data[i + 2] + dv * 0.42));
+    const gv = Math.max(0, Math.min(255, 128 + n * (suede ? 65 : 42)));
+    gImg.data[i] = gImg.data[i + 1] = gImg.data[i + 2] = gv;
+  }
+  ctx.putImageData(cImg, 0, 0);
+  gctx.putImageData(gImg, 0, 0);
+
+  if (edgeBurnish) {
+    const vig = ctx.createRadialGradient(size / 2, size / 2, size * 0.28, size / 2, size / 2, size * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(18,7,3,0.48)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(repeat, repeat);
+
+  const bumpMap = new THREE.CanvasTexture(grain);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(repeat, repeat);
+
+  tracker.track(() => map.dispose());
+  tracker.track(() => bumpMap.dispose());
+  return { map, bumpMap };
+}
+
+function makeLeatherMat(THREE, tracker, opts = {}) {
+  const {
+    base = '#6b3820',
+    dark = '#36190d',
+    light = '#9d5b34',
+    roughness = 0.56,
+    bumpScale = 0.014,
+    mottleStrength = 0.42,
+    edgeBurnish = false,
+    seed = 1337,
+    repeat = 1,
+    suede = false,
+    sheen = suede ? 0.55 : 0.22,
+    sheenColor = light,
+  } = opts;
+  const { map, bumpMap } = makeLeatherTextures(THREE, tracker, {
+    base, dark, light, seed, edgeBurnish, mottleStrength, repeat, suede,
+  });
+  return pbrMaterial(THREE, 'leather', {
+    color: 0xffffff,
+    map,
+    bumpMap,
+    bumpScale,
+    roughness,
+    metalness: 0.03,
+    sheen,
+    sheenRoughness: suede ? 0.85 : 0.58,
+    sheenColor,
+    texture: false,
+  });
+}
+
+function makeWoodMat(THREE, tracker, base = '#422518', grainCol = '#26130a', roughness = 0.62) {
+  if (typeof document === 'undefined') {
+    return pbrMaterial(THREE, 'wood', { color: base, roughness });
+  }
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < size; y += 2) {
+    ctx.globalAlpha = 0.14 + Math.abs(Math.sin(y * 0.11)) * 0.22;
+    ctx.fillStyle = grainCol;
+    ctx.fillRect(0, y, size, 1.4 + Math.sin(y * 0.07));
+  }
+  ctx.globalAlpha = 1;
+  const map = new THREE.CanvasTexture(c);
+  if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  tracker.track(() => map.dispose());
+  return pbrMaterial(THREE, 'wood', { color: 0xffffff, map, roughness, metalness: 0.02, texture: false });
+}
+
+// Placa grabada "TN" usada en el exhibidor de pulseras
+function makeTNPlaqueMat(THREE, tracker) {
+  if (typeof document === 'undefined') {
+    return pbrMaterial(THREE, 'leather', { color: 0x9b5a28, roughness: 0.6 });
+  }
+  const c = document.createElement('canvas');
+  c.width = 160;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(80, 48, 12, 80, 48, 86);
+  g.addColorStop(0, '#c27b3c');
+  g.addColorStop(1, '#4b2511');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 160, 96);
+  ctx.strokeStyle = '#311509';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 152, 88);
+  ctx.fillStyle = '#311509';
+  ctx.font = 'bold 50px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('TN', 80, 51);
+  const map = new THREE.CanvasTexture(c);
+  if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+  tracker.track(() => map.dispose());
+  return pbrMaterial(THREE, 'leather', { color: 0xffffff, map, roughness: 0.58, texture: false });
+}
+
+// Forma de placa frontal "colorblock diagonal + triángulo crema" del maletín ejecutivo
+function makeMaletinFrontMap(THREE, tracker) {
+  if (typeof document === 'undefined') return null;
+  const W = 512;
+  const H = 340;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+
+  // Fondo base coñac cálido
+  const baseGrad = ctx.createLinearGradient(W * 0.4, 0, W, H);
+  baseGrad.addColorStop(0, '#6a3319');
+  baseGrad.addColorStop(0.55, '#8f4722');
+  baseGrad.addColorStop(1, '#4c2211');
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Mitad superior izquierda: cuero café oscuro bruñido
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W * 0.77, 0);
+  ctx.lineTo(W * 0.14, H);
+  ctx.lineTo(0, H);
+  ctx.closePath();
+  const darkGrad = ctx.createRadialGradient(W * 0.25, H * 0.45, 25, W * 0.25, H * 0.45, W * 0.55);
+  darkGrad.addColorStop(0, '#66341c');
+  darkGrad.addColorStop(0.65, '#482212');
+  darkGrad.addColorStop(1, '#2d140a');
+  ctx.fillStyle = darkGrad;
+  ctx.fill();
+
+  // Triángulo crema/marfil inferior izquierdo
+  ctx.beginPath();
+  ctx.moveTo(W * 0.14, H);
+  ctx.lineTo(W * 0.35, H * 0.72);
+  ctx.lineTo(W * 0.58, H);
+  ctx.closePath();
+  const creamGrad = ctx.createLinearGradient(W * 0.14, H * 0.72, W * 0.58, H);
+  creamGrad.addColorStop(0, '#d8cfb8');
+  creamGrad.addColorStop(0.5, '#eae2ce');
+  creamGrad.addColorStop(1, '#cfc5ac');
+  ctx.fillStyle = creamGrad;
+  ctx.fill();
+
+  // Costuras en las diagonales
+  ctx.strokeStyle = '#251007';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(W * 0.77, 0);
+  ctx.lineTo(W * 0.14, H);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(W * 0.35, H * 0.72);
+  ctx.lineTo(W * 0.58, H);
+  ctx.stroke();
+
+  // Viñeta de bordes bruñidos
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(18,7,3,0.52)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // Pequeño sello dorado discreto entre asas
+  ctx.fillStyle = '#e5cf9c';
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('MYSTIC', W * 0.5, H * 0.24);
+  ctx.font = '10px Georgia, serif';
+  ctx.fillText('LEATHER', W * 0.5, H * 0.28);
+
+  const map = new THREE.CanvasTexture(c);
+  if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+  tracker.track(() => map.dispose());
+  return map;
+}
+
+// Helper: marco de hebilla metálica con agujero interior
+function makeBuckleFrame(THREE, w = 0.2, h = 0.22, thick = 0.032, depth = 0.025) {
+  const r = Math.min(w, h) * 0.18;
+  const hw = w / 2 - r;
+  const hh = h / 2 - r;
+  const s = new THREE.Shape();
+  s.moveTo(-hw, -hh - r);
+  s.lineTo(hw, -hh - r);
+  s.absarc(hw, -hh, r, -Math.PI / 2, 0);
+  s.lineTo(hw + r, hh);
+  s.absarc(hw, hh, r, 0, Math.PI / 2);
+  s.lineTo(-hw, hh + r);
+  s.absarc(-hw, hh, r, Math.PI / 2, Math.PI);
+  s.lineTo(-hw - r, -hh);
+  s.absarc(-hw, -hh, r, Math.PI, Math.PI * 1.5);
+
+  const iw = Math.max(0.01, w / 2 - thick);
+  const ih = Math.max(0.01, h / 2 - thick);
+  const hole = new THREE.Path();
+  hole.moveTo(-iw, -ih);
+  hole.lineTo(iw, -ih);
+  hole.lineTo(iw, ih);
+  hole.lineTo(-iw, ih);
+  hole.closePath();
+  s.holes.push(hole);
+
+  return extrudeProfile(THREE, s, { depth, bevel: 0.005, segments: 2, center: true });
+}
+
+// Helper: pestaña en forma de hoja (como las de las asas del maletín ejecutivo)
+function makeLeafTabGeo(THREE, w = 0.16, h = 0.26, depth = 0.035) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -h * 0.5);
+  s.quadraticCurveTo(w * 0.55, -h * 0.1, w * 0.42, h * 0.45);
+  s.lineTo(-w * 0.42, h * 0.45);
+  s.quadraticCurveTo(-w * 0.55, -h * 0.1, 0, -h * 0.5);
+  return extrudeProfile(THREE, s, { depth, bevel: 0.012, segments: 2, center: true });
+}
+
+// =========================================================================
+// 1. MALETÍN DE EJECUTIVO (maletin.jpg)
+//    Cuero bruñido diagonal café oscuro / coñac + triángulo crema + cierre negro
+// =========================================================================
 function buildMaletin(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-maletin';
   const tracker = makeTracker();
 
-  const matCuero = pbrMaterial(THREE, 'leather', { color: 0x693a20, roughness: 0.56 });
-  const matRibete = pbrMaterial(THREE, 'leather', { color: 0x432211, roughness: 0.48 });
-  const matMetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x3b3e45, roughness: 0.28, metalness: 0.88 });
-  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xd9c3a3, roughness: 0.85, texture: false });
+  const matPatina = makeLeatherMat(THREE, tracker, {
+    base: '#5a2d17', dark: '#271108', light: '#8c4b26', roughness: 0.42, edgeBurnish: true, seed: 101,
+  });
+  const matFrontMap = makeMaletinFrontMap(THREE, tracker);
+  const matFront = pbrMaterial(THREE, 'leather', {
+    color: 0xffffff,
+    map: matFrontMap,
+    roughness: 0.38,
+    metalness: 0.04,
+    sheen: 0.24,
+    sheenColor: 0xa4623b,
+    texture: false,
+  });
+  const matTrim = makeLeatherMat(THREE, tracker, {
+    base: '#4b2311', dark: '#241007', light: '#71381c', roughness: 0.40, seed: 109,
+  });
+  const matGunmetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x2f3136, roughness: 0.26, metalness: 0.9 });
+  const matZipper = pbrMaterial(THREE, 'rubber', { color: 0x161618, roughness: 0.72, texture: false });
 
-  // Dos compartimientos principales biselados
+  // Cuerpo delgado y elegante (2.30 x 1.48 x 0.24)
   const cuerpo = new THREE.Group();
-  const comp1 = new THREE.Mesh(bevelBox(THREE, 2.15, 1.38, 0.30, 0.075, 4), matCuero);
-  comp1.position.set(0, 0.72, -0.16);
-  const comp2 = new THREE.Mesh(bevelBox(THREE, 2.15, 1.38, 0.30, 0.075, 4), matCuero);
-  comp2.position.set(0, 0.72, 0.16);
-  cuerpo.add(comp1, comp2);
+  const baseBody = new THREE.Mesh(bevelBox(THREE, 2.28, 1.48, 0.24, 0.068, 4), matPatina);
+  baseBody.position.set(0, 0.76, 0);
+  cuerpo.add(baseBody);
 
-  // Bolsillo frontal diagonal/con cierre
-  const bolsillo = new THREE.Mesh(bevelBox(THREE, 1.82, 0.84, 0.10, 0.036, 3), matRibete);
-  bolsillo.position.set(0, 0.52, 0.33);
-  cuerpo.add(bolsillo);
+  // Panel frontal con el diseño diagonal + triángulo crema
+  const panelShape = new THREE.Shape();
+  const pw = 1.09;
+  const ph = 0.69;
+  const pr = 0.055;
+  panelShape.moveTo(-pw + pr, -ph);
+  panelShape.lineTo(pw - pr, -ph);
+  panelShape.quadraticCurveTo(pw, -ph, pw, -ph + pr);
+  panelShape.lineTo(pw, ph - pr);
+  panelShape.quadraticCurveTo(pw, ph, pw - pr, ph);
+  panelShape.lineTo(-pw + pr, ph);
+  panelShape.quadraticCurveTo(-pw, ph, -pw, ph - pr);
+  panelShape.lineTo(-pw, -ph + pr);
+  panelShape.quadraticCurveTo(-pw, -ph, -pw + pr, -ph);
+
+  const panelGeo = new THREE.ShapeGeometry(panelShape, 8);
+  const uv = panelGeo.attributes.uv;
+  const pos = panelGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + pw) / (pw * 2), (pos.getY(i) + ph) / (ph * 2));
+  }
+  const frontPanel = new THREE.Mesh(panelGeo, matFront);
+  frontPanel.position.set(0, 0.76, 0.123);
+  cuerpo.add(frontPanel);
+
+  // Vivo / piping fino perimetral pegado al borde del maletín
+  const pipingPts = [];
+  const pCols = 1.11;
+  const pBot = 0.04;
+  const pTop = 1.48;
+  const pSteps = 8;
+  for (let i = 0; i <= pSteps; i++) pipingPts.push([-pCols + (i / pSteps) * pCols * 2, pBot, 0.118]);
+  for (let i = 1; i <= pSteps; i++) pipingPts.push([pCols, pBot + (i / pSteps) * (pTop - pBot), 0.118]);
+  for (let i = 1; i <= pSteps; i++) pipingPts.push([pCols - (i / pSteps) * pCols * 2, pTop, 0.118]);
+  for (let i = 1; i < pSteps; i++) pipingPts.push([-pCols, pTop - (i / pSteps) * (pTop - pBot), 0.118]);
+  cuerpo.add(new THREE.Mesh(tubeArc(THREE, pipingPts, { radius: 0.016, tubular: 72, radial: 8, closed: true }), matTrim));
   tagPart(cuerpo, 'compartimientos');
   root.add(cuerpo);
 
-  // Cierres superiores y frontal con tiradores
+  // Cierre horizontal negro en el lado derecho + tirador de cuero en forma de gota
   const cierres = new THREE.Group();
-  for (const z of [-0.16, 0.16]) {
-    const riel = new THREE.Mesh(bevelBox(THREE, 1.86, 0.045, 0.05, 0.012, 2), matMetal);
-    riel.position.set(0, 1.42, z);
-    const tirador = new THREE.Mesh(bevelBox(THREE, 0.11, 0.055, 0.035, 0.01, 2), matMetal);
-    tirador.position.set(0.75, 1.43, z + 0.025);
-    cierres.add(riel, tirador);
-  }
-  const cierreFrontal = new THREE.Mesh(bevelBox(THREE, 1.48, 0.04, 0.035, 0.01, 2), matMetal);
-  cierreFrontal.position.set(0, 0.88, 0.385);
-  const tiradorFrontal = new THREE.Mesh(bevelBox(THREE, 0.09, 0.045, 0.03, 0.008, 2), matMetal);
-  tiradorFrontal.position.set(-0.56, 0.88, 0.405);
-  cierres.add(cierreFrontal, tiradorFrontal);
+  const riel = new THREE.Mesh(bevelBox(THREE, 0.86, 0.048, 0.025, 0.01, 2), matZipper);
+  riel.position.set(0.49, 0.83, 0.13);
+  const deslizador = new THREE.Mesh(bevelBox(THREE, 0.055, 0.04, 0.032, 0.008, 2), matGunmetal);
+  deslizador.position.set(0.11, 0.83, 0.145);
+  const tirador = new THREE.Mesh(makeLeafTabGeo(THREE, 0.085, 0.17, 0.022), matTrim);
+  tirador.position.set(0.11, 0.71, 0.145);
+  cierres.add(riel, deslizador, tirador);
   tagPart(cierres, 'cierres');
   root.add(cierres);
 
-  // Asas dobles arqueadas + argollas
+  // Asas enrolladas + herrajes rectangulares + pestañas de hoja
   const asas = new THREE.Group();
-  for (const z of [-0.13, 0.13]) {
+  for (const z of [-0.075, 0.075]) {
     const arco = new THREE.Mesh(
-      tubeArc(THREE, [[-0.46, 1.40, z], [-0.36, 1.74, z], [0, 1.84, z], [0.36, 1.74, z], [0.46, 1.40, z]], {
-        radius: 0.042, tubular: 32, radial: 12,
-      }),
-      matRibete
+      tubeArc(THREE, [
+        [-0.36, 1.44, z], [-0.33, 1.76, z], [0, 1.98, z], [0.33, 1.76, z], [0.36, 1.44, z],
+      ], { radius: 0.044, tubular: 36, radial: 12 }),
+      matTrim
     );
     asas.add(arco);
   }
-  const argollaGeo = new THREE.TorusGeometry(0.06, 0.016, 10, 20);
-  const argollas = instanceTransforms(THREE, argollaGeo, matMetal, [
-    [-0.46, 1.42, -0.13, 0, Math.PI / 2, 0],
-    [0.46, 1.42, -0.13, 0, Math.PI / 2, 0],
-    [-0.46, 1.42, 0.13, 0, Math.PI / 2, 0],
-    [0.46, 1.42, 0.13, 0, Math.PI / 2, 0],
-  ], { partId: 'asas' });
-  asas.add(argollas);
+  const hojaGeo = makeLeafTabGeo(THREE, 0.15, 0.25, 0.028);
+  const aroGeo = makeBuckleFrame(THREE, 0.13, 0.11, 0.022, 0.022);
+  for (const sx of [-0.36, 0.36]) {
+    for (const sz of [-1, 1]) {
+      const hoja = new THREE.Mesh(hojaGeo, matTrim);
+      hoja.position.set(sx, 1.24, sz * 0.125);
+      const aro = new THREE.Mesh(aroGeo, matGunmetal);
+      aro.position.set(sx, 1.39, sz * 0.115);
+      asas.add(hoja, aro);
+    }
+  }
   tagPart(asas, 'asas');
   root.add(asas);
 
-  // Costuras y topes de base instanciados
-  const puntadaGeo = bevelBox(THREE, 0.038, 0.012, 0.012, 0.003, 1);
-  const puntadas = [];
-  for (let i = 0; i < 20; i++) {
-    const x = -0.82 + i * (1.64 / 19);
-    puntadas.push([x, 0.13, 0.382], [x, 0.92, 0.382]);
-  }
-  root.add(instanceTransforms(THREE, puntadaGeo, matCostura, puntadas, { partId: 'costuras' }));
-
-  const topeGeo = latheProfile(THREE, [[0.001, 0], [0.035, 0], [0.03, 0.025], [0.001, 0.025]], { segments: 14 });
-  root.add(instanceTransforms(THREE, topeGeo, matMetal, [
-    [-0.85, 0, 0.22], [0.85, 0, 0.22], [-0.85, 0, -0.22], [0.85, 0, -0.22],
-  ], { partId: 'base' }));
-
-  addShadow(THREE, root, tracker, 3.0, 1.6);
+  addShadow(THREE, root, tracker, 2.8, 1.1);
   return {
     root,
     partLabels: {
-      compartimientos: 'Doble compartimiento amplio en cuero café',
-      cierres: 'Cierres metálicos reforzados en ambos compartimientos',
-      asas: 'Asas dobles redondeadas con argollas metálicas',
-      costuras: 'Costuras perimetrales de alta resistencia',
-      base: 'Topes metálicos protectores en la base',
+      compartimientos: 'Cuero bruñido diagonal café oscuro y coñac con detalle crema',
+      cierres: 'Cierre frontal negro con tirador de cuero en forma de gota',
+      asas: 'Asas dobles enrolladas con pestañas en hoja y argollas gunmetal',
     },
     dispose: tracker.dispose,
   };
 }
 
-// 2. Colección de pulseras (cuero y piedras naturales)
+// =========================================================================
+// 2. COLECCIÓN DE PULSERAS (pulseras.jpg)
+//    Exhibidor T de madera de 4 niveles con placas "TN" + brazaletes con tachas
+// =========================================================================
 function buildPulseras(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-pulseras';
   const tracker = makeTracker();
 
-  const matCafe = pbrMaterial(THREE, 'leather', { color: 0x7b4523, roughness: 0.58 });
-  const matNegro = pbrMaterial(THREE, 'leather', { color: 0x241d1b, roughness: 0.52 });
-  const matTostado = pbrMaterial(THREE, 'leather', { color: 0xa66b38, roughness: 0.62 });
-  const matPiedra = pbrMaterial(THREE, 'ceramic', { color: 0x3b6e6c, roughness: 0.22, clearcoat: 0.8 });
-  const matAmbar = pbrMaterial(THREE, 'ceramic', { color: 0xc2772c, roughness: 0.18, clearcoat: 0.85 });
-  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc9a152, roughness: 0.25, metalness: 0.9 });
+  const matMadera = makeWoodMat(THREE, tracker, '#482819', '#231108', 0.58);
+  const matTN = makeTNPlaqueMat(THREE, tracker);
+  const matNegro = makeLeatherMat(THREE, tracker, {
+    base: '#1f1d1d', dark: '#0d0c0c', light: '#353130', roughness: 0.48, seed: 201,
+  });
+  const matCognac = makeLeatherMat(THREE, tracker, {
+    base: '#9f4e1c', dark: '#4a210a', light: '#ca7233', roughness: 0.50, seed: 202,
+  });
+  const matCafe = makeLeatherMat(THREE, tracker, {
+    base: '#4e2715', dark: '#241108', light: '#7d4425', roughness: 0.52, seed: 203,
+  });
+  const matCromo = pbrMaterial(THREE, 'brushedMetal', { color: 0xd0d4d9, roughness: 0.2, metalness: 0.94 });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29342, roughness: 0.26, metalness: 0.9 });
 
-  // Exhibidor / rodillo artesanal de madera oscura
+  // Exhibidor en T de madera con 4 barras horizontales
   const soporte = new THREE.Group();
-  const baseMadera = new THREE.Mesh(bevelBox(THREE, 1.9, 0.12, 0.72, 0.03, 3), pbrMaterial(THREE, 'wood', { color: 0x4b2f1e }));
-  baseMadera.position.set(0, 0.06, 0);
-  const barra = new THREE.Mesh(
-    latheProfile(THREE, [[0.001, -0.82], [0.22, -0.82], [0.22, 0.82], [0.001, 0.82]], { segments: 28 }),
-    pbrMaterial(THREE, 'wood', { color: 0x5d3b27 })
-  );
-  barra.rotation.z = Math.PI / 2;
-  barra.position.set(0, 0.58, 0);
-  soporte.add(baseMadera, barra);
+  const base = new THREE.Mesh(bevelBox(THREE, 1.56, 0.08, 0.72, 0.015, 2), matMadera);
+  base.position.set(0, 0.04, 0);
+  const poste = new THREE.Mesh(bevelBox(THREE, 0.12, 2.04, 0.30, 0.012, 2), matMadera);
+  poste.position.set(0, 1.04, 0);
+  soporte.add(base, poste);
+
+  const nivelesY = [0.54, 0.98, 1.42, 1.86];
+  const plaqueGeo = bevelBox(THREE, 0.24, 0.17, 0.025, 0.008, 2);
+  const barGeo = bevelBox(THREE, 2.28, 0.19, 0.20, 0.015, 2);
+  for (const y of nivelesY) {
+    const barra = new THREE.Mesh(barGeo, matMadera);
+    barra.position.set(0, y, 0.02);
+    const placa = new THREE.Mesh(plaqueGeo, matTN);
+    placa.position.set(0, y, 0.132);
+    soporte.add(barra, placa);
+  }
   tagPart(soporte, 'soporte');
   root.add(soporte);
 
-  // 3 pulseras de cuero con distintos diseños
-  const pulseraGeo = new THREE.TorusGeometry(0.32, 0.058, 16, 40);
-  const p1 = new THREE.Mesh(pulseraGeo, matCafe);
-  p1.rotation.y = Math.PI / 2;
-  p1.position.set(-0.50, 0.58, 0);
-  tagPart(p1, 'cuero');
+  // Brazaletes anchos de cuero envueltos en cada barra
+  const cuffGeo = latheProfile(THREE, [
+    [0.128, -0.095], [0.155, -0.092], [0.158, 0.092], [0.128, 0.095], [0.128, -0.095],
+  ], { segments: 24 });
+  cuffGeo.rotateZ(Math.PI / 2);
 
-  const p2 = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.048, 16, 40), matNegro);
-  p2.rotation.y = Math.PI / 2;
-  p2.position.set(0, 0.58, 0);
-  tagPart(p2, 'cuero');
+  const grupoCuero = new THREE.Group();
+  const xs = [-0.90, -0.60, -0.32, 0.32, 0.60, 0.90];
+  const tachaCromo = [];
+  const tachaLaton = [];
+  const tachaGeo = latheProfile(THREE, [[0.001, 0.026], [0.02, 0.018], [0.024, 0], [0.001, 0]], { segments: 12 });
 
-  const p3 = new THREE.Mesh(pulseraGeo, matTostado);
-  p3.rotation.y = Math.PI / 2;
-  p3.position.set(0.50, 0.58, 0);
-  tagPart(p3, 'cuero');
-  root.add(p1, p2, p3);
+  nivelesY.forEach((y, rowIdx) => {
+    xs.forEach((x, colIdx) => {
+      const idx = rowIdx * 6 + colIdx;
+      const mat = idx % 3 === 0 ? matNegro : (idx % 3 === 1 ? matCognac : matCafe);
+      const cuff = new THREE.Mesh(cuffGeo, mat);
+      cuff.position.set(x, y, 0.02);
+      cuff.scale.set(0.95 + (idx % 2) * 0.14, 1.0, 0.92);
+      grupoCuero.add(cuff);
 
-  // Cuentas de piedras naturales instanciadas alrededor de la pulsera central y lateral
-  const cuentaGeo = latheProfile(THREE, [
-    [0.001, -0.055], [0.052, -0.032], [0.064, 0], [0.052, 0.032], [0.001, 0.055],
-  ], { segments: 18 });
-  const cuentasTurquesa = [];
-  const cuentasAmbar = [];
-  for (let i = 0; i < 12; i++) {
-    const ang = (i / 12) * Math.PI * 2;
-    const y = 0.58 + Math.sin(ang) * 0.35;
-    const z = Math.cos(ang) * 0.35;
-    cuentasTurquesa.push([0, y, z, ang, 0, 0]);
-    if (i % 2 === 0) cuentasAmbar.push([-0.50, 0.58 + Math.sin(ang) * 0.34, Math.cos(ang) * 0.34, ang, 0, 0]);
-  }
-  root.add(instanceTransforms(THREE, cuentaGeo, matPiedra, cuentasTurquesa, { partId: 'piedras' }));
-  root.add(instanceTransforms(THREE, cuentaGeo, matAmbar, cuentasAmbar, { partId: 'piedras' }));
+      // Tachas frontales en filas de estilo rock/artesanal
+      const arr = mat === matNegro ? tachaCromo : tachaLaton;
+      const rows = (idx % 2 === 0) ? [-0.04, 0.04] : [0];
+      for (const dy of rows) {
+        arr.push([x - 0.055, y + dy, 0.165, Math.PI / 2, 0, 0]);
+        arr.push([x + 0.055, y + dy, 0.165, Math.PI / 2, 0, 0]);
+      }
+    });
+  });
 
-  // Broches metálicos
-  const brocheGeo = bevelBox(THREE, 0.09, 0.05, 0.05, 0.012, 2);
-  root.add(instanceTransforms(THREE, brocheGeo, matLaton, [
-    [-0.50, 0.90, 0.06], [0, 0.91, 0.06], [0.50, 0.90, 0.06],
-  ], { partId: 'broches' }));
+  // Aro cromado protagonista en pulsera negra fila 3 derecha
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.014, 10, 22), matCromo);
+  aro.position.set(0.60, 1.42, 0.17);
+  grupoCuero.add(aro);
 
-  addShadow(THREE, root, tracker, 2.5, 1.3);
-  return {
-    root,
-    partLabels: {
-      cuero: 'Pulseras en cuero natural trenzado y liso',
-      piedras: 'Cuentas pulidas de piedras naturales',
-      broches: 'Broches metálicos de ajuste firme',
-      soporte: 'Exhibidor artesanal de la colección',
-    },
-    dispose: tracker.dispose,
-  };
-}
-
-// 3. Chaleco Táctico de Cuero (arnés/chaleco de caza)
-function buildAjustador(THREE) {
-  const root = new THREE.Group();
-  root.name = 'producto-ajustador';
-  const tracker = makeTracker();
-
-  const matCuero = pbrMaterial(THREE, 'leather', { color: 0x5c3622, roughness: 0.6 });
-  const matCorrea = pbrMaterial(THREE, 'leather', { color: 0x3a2115, roughness: 0.52 });
-  const matMetal = pbrMaterial(THREE, 'brushedMetal', { color: 0xb78f48, roughness: 0.28, metalness: 0.9 });
-
-  // Panel pectoral / dorsal esculpido
-  const chaleco = new THREE.Group();
-  const pecho = new THREE.Mesh(bevelBox(THREE, 1.24, 1.12, 0.22, 0.065, 3), matCuero);
-  pecho.position.set(0, 0.80, 0);
-  chaleco.add(pecho);
-
-  // Tirantes superiores en arco
-  for (const sx of [-0.36, 0.36]) {
-    const tirante = new THREE.Mesh(
-      tubeArc(THREE, [[sx, 1.28, 0.09], [sx * 1.05, 1.56, 0], [sx, 1.28, -0.09]], {
-        radius: 0.065, tubular: 24, radial: 10,
-      }),
-      matCorrea
-    );
-    chaleco.add(tirante);
-  }
-  tagPart(chaleco, 'arnés');
-  root.add(chaleco);
-
-  // Bolsillos tácticos frontales con solapa
-  const bolsillos = new THREE.Group();
-  for (const sx of [-0.34, 0.34]) {
-    const bolsa = new THREE.Mesh(bevelBox(THREE, 0.42, 0.44, 0.14, 0.032, 3), matCorrea);
-    bolsa.position.set(sx, 0.56, 0.16);
-    const solapa = new THREE.Mesh(bevelBox(THREE, 0.44, 0.18, 0.16, 0.025, 2), matCuero);
-    solapa.position.set(sx, 0.74, 0.17);
-    bolsillos.add(bolsa, solapa);
-  }
-  tagPart(bolsillos, 'bolsillos');
-  root.add(bolsillos);
-
-  // Correas laterales de ajuste y hebillas
-  const correas = new THREE.Group();
-  for (const y of [0.55, 0.92]) {
-    const cinta = new THREE.Mesh(bevelBox(THREE, 1.44, 0.10, 0.28, 0.02, 2), matCorrea);
-    cinta.position.set(0, y, 0);
-    correas.add(cinta);
-  }
-  const hebillaGeo = bevelBox(THREE, 0.13, 0.14, 0.04, 0.014, 2);
-  correas.add(instanceTransforms(THREE, hebillaGeo, matMetal, [
-    [-0.34, 0.66, 0.25], [0.34, 0.66, 0.25], [-0.36, 1.24, 0.12], [0.36, 1.24, 0.12],
-  ], { partId: 'hebillas' }));
-  tagPart(correas, 'hebillas');
-  root.add(correas);
-
-  // Remaches metálicos de refuerzo
-  const remacheGeo = latheProfile(THREE, [[0.001, 0.02], [0.024, 0.015], [0.026, 0], [0.001, 0]], { segments: 12 });
-  root.add(instanceTransforms(THREE, remacheGeo, matMetal, [
-    [-0.50, 0.92, 0.15, Math.PI / 2, 0, 0],
-    [0.50, 0.92, 0.15, Math.PI / 2, 0, 0],
-    [-0.50, 0.55, 0.15, Math.PI / 2, 0, 0],
-    [0.50, 0.55, 0.15, Math.PI / 2, 0, 0],
-  ], { partId: 'hebillas' }));
+  tagPart(grupoCuero, 'cuero');
+  root.add(grupoCuero);
+  root.add(instanceTransforms(THREE, tachaGeo, matCromo, tachaCromo, { partId: 'piedras' }));
+  root.add(instanceTransforms(THREE, tachaGeo, matLaton, tachaLaton, { partId: 'broches' }));
 
   addShadow(THREE, root, tracker, 2.2, 1.2);
   return {
     root,
     partLabels: {
-      arnés: 'Cuerpo y tirantes ergonómicos en cuero grueso',
-      bolsillos: 'Bolsillos frontales tácticos con solapa de resguardo',
-      hebillas: 'Hebillas metálicas y remaches de refuerzo',
+      soporte: 'Exhibidor de madera oscura de 4 niveles con placas TN',
+      cuero: '24 brazaletes y pulseras en cuero negro, coñac y café',
+      piedras: 'Tachas, conchos y argolla central en acabado cromado',
+      broches: 'Remaches, tachas y hebillas en latón envejecido',
     },
     dispose: tracker.dispose,
   };
 }
 
-// 4. Maletín Chocolate (usa craftLeatherBag de 3DWEB en acabado espresso)
-function buildBolsoChocolate(THREE) {
-  const bag = craftLeatherBag(THREE, { finish: 'espresso' });
+// =========================================================================
+// 3. CHALECO TÁCTICO DE CUERO (ajustador.jpg)
+//    Arnés pectoral vertical con 2 tirantes, 2 bolsillos + correa central doble hebilla
+// =========================================================================
+function buildAjustador(THREE) {
+  const root = new THREE.Group();
+  root.name = 'producto-ajustador';
+  const tracker = makeTracker();
+
+  const matCuero = makeLeatherMat(THREE, tracker, {
+    base: '#7a3e20', dark: '#3e1c0c', light: '#a95c34', roughness: 0.56, bumpScale: 0.018, seed: 301,
+  });
+  const matCorrea = makeLeatherMat(THREE, tracker, {
+    base: '#612f18', dark: '#2d1409', light: '#8b4a29', roughness: 0.50, bumpScale: 0.015, seed: 302,
+  });
+  const matGunmetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x3b3d3e, roughness: 0.30, metalness: 0.9 });
+  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xdcc5a4, roughness: 0.85, texture: false });
+
+  // Silueta anatómica del chaleco pectoral
+  const torso = new THREE.Shape();
+  torso.moveTo(-0.46, 0.72);
+  torso.lineTo(0.46, 0.72);
+  torso.quadraticCurveTo(0.44, 0.25, 0.62, -0.05);
+  torso.quadraticCurveTo(0.68, -0.45, 0.44, -0.68);
+  torso.quadraticCurveTo(0, -0.78, -0.44, -0.68);
+  torso.quadraticCurveTo(-0.68, -0.45, -0.62, -0.05);
+  torso.quadraticCurveTo(-0.44, 0.25, -0.46, 0.72);
+
+  const arnes = new THREE.Group();
+  const pecho = new THREE.Mesh(
+    extrudeProfile(THREE, torso, { depth: 0.09, bevel: 0.025, segments: 3, center: true }),
+    matCuero
+  );
+  pecho.position.set(0, 0.80, 0.08);
+  arnes.add(pecho);
+
+  // Solapa superior en V con sello redondo
+  const vShape = new THREE.Shape();
+  vShape.moveTo(-0.44, 0.30);
+  vShape.lineTo(0.44, 0.30);
+  vShape.quadraticCurveTo(0.28, -0.08, 0, -0.24);
+  vShape.quadraticCurveTo(-0.28, -0.08, -0.44, 0.30);
+  const solapaV = new THREE.Mesh(
+    extrudeProfile(THREE, vShape, { depth: 0.04, bevel: 0.015, segments: 2, center: true }),
+    matCorrea
+  );
+  solapaV.position.set(0, 1.24, 0.145);
+  const sello = new THREE.Mesh(
+    latheProfile(THREE, [[0.001, 0], [0.09, 0], [0.088, 0.024], [0.001, 0.028]], { segments: 20 }),
+    matCuero
+  );
+  sello.rotation.x = Math.PI / 2;
+  sello.position.set(0, 1.32, 0.17);
+  arnes.add(solapaV, sello);
+
+  // Dos tirantes anchos arqueados hacia atrás
+  for (const sx of [-0.34, 0.34]) {
+    const tirante = new THREE.Mesh(
+      tubeArc(THREE, [
+        [sx, 1.40, 0.14], [sx * 1.08, 1.98, -0.10], [sx * 1.02, 1.56, -0.58], [sx * 0.85, 0.72, -0.52],
+      ], { radius: 0.072, tubular: 32, radial: 12 }),
+      matCuero
+    );
+    tirante.scale.set(1.25, 1, 0.42);
+    arnes.add(tirante);
+  }
+  tagPart(arnes, 'arnés');
+  root.add(arnes);
+
+  // Dos bolsillos verticales con solapa larga redondeada y hebillas
+  const bolsillos = new THREE.Group();
+  const hebGeo = makeBuckleFrame(THREE, 0.21, 0.17, 0.032, 0.028);
+  const medallaGeo = latheProfile(THREE, [[0.001, 0], [0.055, 0], [0.052, 0.026], [0.001, 0.028]], { segments: 18 });
+
+  for (const sx of [-0.32, 0.32]) {
+    const bolsa = new THREE.Mesh(bevelBox(THREE, 0.32, 0.56, 0.18, 0.05, 3), matCuero);
+    bolsa.position.set(sx, 0.48, 0.20);
+    const solapa = new THREE.Mesh(bevelBox(THREE, 0.26, 0.48, 0.04, 0.016, 2), matCorrea);
+    solapa.position.set(sx, 0.56, 0.30);
+    const lengua = new THREE.Mesh(bevelBox(THREE, 0.16, 0.30, 0.03, 0.012, 2), matCuero);
+    lengua.position.set(sx, 0.24, 0.28);
+    const med = new THREE.Mesh(medallaGeo, matGunmetal);
+    med.rotation.x = Math.PI / 2;
+    med.position.set(sx, 0.48, 0.325);
+    const heb = new THREE.Mesh(hebGeo, matGunmetal);
+    heb.position.set(sx, 0.32, 0.305);
+    bolsillos.add(bolsa, solapa, lengua, med, heb);
+  }
+  tagPart(bolsillos, 'bolsillos');
+  root.add(bolsillos);
+
+  // Correa central vertical con DOBLE hebilla oscura
+  const central = new THREE.Group();
+  const cCorrea = new THREE.Mesh(bevelBox(THREE, 0.17, 1.02, 0.045, 0.014, 2), matCorrea);
+  cCorrea.position.set(0, 0.52, 0.19);
+  const hTop = new THREE.Mesh(hebGeo, matGunmetal);
+  hTop.position.set(0, 0.78, 0.225);
+  const hBot = new THREE.Mesh(hebGeo, matGunmetal);
+  hBot.position.set(0, 0.30, 0.225);
+  central.add(cCorrea, hTop, hBot);
+
+  // Herrajes en hombros + medallones superiores
+  for (const sx of [-0.34, 0.34]) {
+    const hHombro = new THREE.Mesh(hebGeo, matGunmetal);
+    hHombro.position.set(sx * 1.15, 1.62, 0.10);
+    hHombro.rotation.x = -0.35;
+    const medHombro = new THREE.Mesh(medallaGeo, matGunmetal);
+    medHombro.rotation.x = Math.PI / 2 - 0.15;
+    medHombro.position.set(sx * 1.15, 1.44, 0.17);
+    central.add(hHombro, medHombro);
+  }
+  // Correas laterales de cintura con anillas D
+  for (const sx of [-1, 1]) {
+    const lat = new THREE.Mesh(
+      tubeArc(THREE, [[sx * 0.56, 0.56, 0.08], [sx * 0.76, 0.58, -0.22], [sx * 0.45, 0.60, -0.52]], {
+        radius: 0.045, tubular: 20, radial: 10,
+      }),
+      matCorrea
+    );
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 10, 20), matGunmetal);
+    aro.rotation.y = Math.PI / 2;
+    aro.position.set(sx * 0.68, 0.57, -0.02);
+    central.add(lat, aro);
+  }
+  tagPart(central, 'hebillas');
+  root.add(central);
+
+  // Costuras crema perimetrales
+  const puntadaGeo = bevelBox(THREE, 0.025, 0.01, 0.01, 0.002, 1);
+  const pts = [];
+  for (let i = 0; i < 12; i++) {
+    const t = -0.44 + (i / 11) * 0.88;
+    pts.push([t, 0.14, 0.155], [t, 1.48, 0.15]);
+  }
+  root.add(instanceTransforms(THREE, puntadaGeo, matCostura, pts, { partId: 'arnés' }));
+
+  addShadow(THREE, root, tracker, 2.0, 1.3);
   return {
-    root: bag.root,
-    setPose: bag.setPose,
+    root,
     partLabels: {
-      body: 'Cuerpo en cuero color chocolate con bolsillo frontal',
-      flap: 'Solapa curva moldeada con costura perimetral',
-      patch: 'Sello frontal Mystic Leather',
-      buckles: 'Broches y hebillas dobles de latón',
-      handle: 'Asa superior cosida con argollas D',
-      hardware: 'Costura talabartera y remaches en base',
+      arnés: 'Arnés ergonómico en cuero graneado caoba con tirantes curvos',
+      bolsillos: 'Dos bolsillos verticales con solapa larga y medallones grabados',
+      hebillas: 'Correa central con doble hebilla y anillas laterales gunmetal',
     },
-    dispose: bag.dispose,
+    dispose: tracker.dispose,
   };
 }
 
-// 5. Banano (2 compartimientos con cierre)
+// =========================================================================
+// 4. MALETÍN CHOCOLATE (bolso.jpg)
+//    Cuero chocolate moteado, fuelle acordeón, broche push-lock central + 2 hebillas + correa
+// =========================================================================
+function buildBolsoChocolate(THREE) {
+  const root = new THREE.Group();
+  root.name = 'producto-bolso';
+  const tracker = makeTracker();
+
+  const matChoco = makeLeatherMat(THREE, tracker, {
+    base: '#5a3223', dark: '#2c150d', light: '#854e35', roughness: 0.52, mottleStrength: 0.52, seed: 401,
+  });
+  const matOscuro = makeLeatherMat(THREE, tracker, {
+    base: '#402218', dark: '#1e0e09', light: '#663a28', roughness: 0.56, seed: 402,
+  });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb69c57, roughness: 0.28, metalness: 0.88 });
+  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xd9c7ad, roughness: 0.85, texture: false });
+
+  // Dos compartimientos con fuelle acordeón lateral
+  const body = new THREE.Group();
+  const b1 = new THREE.Mesh(bevelBox(THREE, 2.18, 1.44, 0.24, 0.055, 3), matChoco);
+  b1.position.set(0, 0.75, -0.17);
+  const b2 = new THREE.Mesh(bevelBox(THREE, 2.18, 1.44, 0.24, 0.055, 3), matChoco);
+  b2.position.set(0, 0.75, 0.17);
+  const fuelle = new THREE.Mesh(bevelBox(THREE, 2.08, 1.36, 0.14, 0.02, 2), matOscuro);
+  fuelle.position.set(0, 0.75, 0);
+  body.add(b1, b2, fuelle);
+
+  // Correas inferiores bajo la solapa
+  for (const sx of [-0.68, 0.68]) {
+    const correaInf = new THREE.Mesh(bevelBox(THREE, 0.14, 0.44, 0.032, 0.01, 2), matOscuro);
+    correaInf.position.set(sx, 0.34, 0.30);
+    body.add(correaInf);
+  }
+  tagPart(body, 'body');
+  root.add(body);
+
+  // Solapa frontal articulada (completa, ancha, ligeramente curva)
+  const flapPivot = new THREE.Group();
+  flapPivot.position.set(0, 1.48, -0.26);
+  const flapShape = new THREE.Shape();
+  flapShape.moveTo(0, 0);
+  flapShape.quadraticCurveTo(0.32, 0.09, 0.56, 0.02);
+  flapShape.quadraticCurveTo(0.62, 0, 0.62, -0.09);
+  flapShape.lineTo(0.62, -0.96);
+  flapShape.quadraticCurveTo(0.62, -1.01, 0.57, -1.01);
+  flapShape.lineTo(0.57, -0.08);
+  flapShape.quadraticCurveTo(0.32, 0.03, 0, -0.05);
+  flapShape.closePath();
+
+  const flapGeo = new THREE.ExtrudeGeometry(flapShape, {
+    depth: 2.16, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.018, bevelThickness: 0.018,
+  });
+  flapGeo.translate(0, 0, -1.08);
+  flapGeo.rotateY(-Math.PI / 2);
+  flapGeo.computeVertexNormals?.();
+  flapPivot.add(new THREE.Mesh(flapGeo, matChoco));
+
+  // Lengüeta redondeada central superior del broche push-lock
+  const lengueta = new THREE.Mesh(makeLeafTabGeo(THREE, 0.22, 0.24, 0.032), matOscuro);
+  lengueta.rotation.x = Math.PI;
+  lengueta.position.set(0, -0.90, 0.635);
+  flapPivot.add(lengueta);
+  tagPart(flapPivot, 'flap');
+  root.add(flapPivot);
+
+  // Broche central push-lock de latón envejecido + 2 hebillas laterales
+  const buckles = new THREE.Group();
+  const lockBase = new THREE.Mesh(bevelBox(THREE, 0.26, 0.20, 0.055, 0.02, 2), matLaton);
+  lockBase.position.set(0, 0.50, 0.34);
+  const lockCap = new THREE.Mesh(bevelBox(THREE, 0.24, 0.075, 0.065, 0.015, 2), matLaton);
+  lockCap.position.set(0, 0.58, 0.355);
+  const knobGeo = latheProfile(THREE, [[0.001, 0], [0.024, 0], [0.022, 0.032], [0.001, 0.034]], { segments: 12 });
+  const knobs = instanceTransforms(THREE, knobGeo, matLaton, [
+    [-0.06, 0.48, 0.365, Math.PI / 2, 0, 0],
+    [0.06, 0.48, 0.365, Math.PI / 2, 0, 0],
+  ]);
+  buckles.add(lockBase, lockCap, knobs);
+
+  const hebGeo = makeBuckleFrame(THREE, 0.19, 0.21, 0.03, 0.025);
+  for (const sx of [-0.68, 0.68]) {
+    const h = new THREE.Mesh(hebGeo, matLaton);
+    h.position.set(sx, 0.39, 0.325);
+    buckles.add(h);
+  }
+  tagPart(buckles, 'buckles');
+  root.add(buckles);
+
+  // Asa superior plana con soportes metálicos de puente
+  const handle = new THREE.Group();
+  const asa = new THREE.Mesh(
+    tubeArc(THREE, [[-0.36, 1.56, 0], [-0.26, 1.72, 0], [0.26, 1.72, 0], [0.36, 1.56, 0]], {
+      radius: 0.036, tubular: 24, radial: 10,
+    }),
+    matOscuro
+  );
+  handle.add(asa);
+  for (const sx of [-0.36, 0.36]) {
+    const puente = new THREE.Mesh(makeBuckleFrame(THREE, 0.11, 0.18, 0.02, 0.024), matLaton);
+    puente.rotation.y = Math.PI / 2;
+    puente.position.set(sx, 1.56, 0);
+    handle.add(puente);
+  }
+  tagPart(handle, 'handle');
+  root.add(handle);
+
+  // Correa larga bandolera con hombrera acolchada
+  const strap = new THREE.Group();
+  const correa = new THREE.Mesh(
+    tubeArc(THREE, [
+      [-1.12, 1.48, 0], [-1.22, 0.85, 0.22], [-0.92, 0.12, 0.56], [0, -0.02, 0.62],
+      [0.92, 0.12, 0.52], [1.22, 0.85, 0.18], [1.12, 1.48, 0],
+    ], { radius: 0.042, tubular: 44, radial: 10 }),
+    matOscuro
+  );
+  const pad = new THREE.Mesh(bevelBox(THREE, 0.58, 0.045, 0.18, 0.02, 2), matChoco);
+  pad.position.set(0.22, 0.03, 0.60);
+  pad.rotation.y = 0.06;
+  strap.add(correa, pad);
+  const mosqGeo = new THREE.TorusGeometry(0.065, 0.015, 10, 20);
+  strap.add(instanceTransforms(THREE, mosqGeo, matLaton, [
+    [-1.08, 1.48, 0, 0, Math.PI / 2, 0],
+    [1.08, 1.48, 0, 0, Math.PI / 2, 0],
+  ]));
+  tagPart(strap, 'hardware');
+  root.add(strap);
+
+  // Costuras crema en solapa
+  const puntadaGeo = bevelBox(THREE, 0.032, 0.01, 0.01, 0.002, 1);
+  const pts = [];
+  for (let i = 0; i < 24; i++) pts.push([-1.0 + i * (2.0 / 23), -0.96, 0.628]);
+  flapPivot.add(instanceTransforms(THREE, puntadaGeo, matCostura, pts, { partId: 'flap' }));
+
+  addShadow(THREE, root, tracker, 3.0, 1.8);
+  let flapVal = 0;
+  return {
+    root,
+    setPose(pose = {}) {
+      if (typeof pose.flap === 'number') {
+        flapVal = Math.max(0, Math.min(1, pose.flap));
+        flapPivot.rotation.x = -flapVal * 1.15;
+      }
+      return { flap: flapVal };
+    },
+    partLabels: {
+      body: 'Cuero chocolate moteado con doble compartimiento y fuelle acordeón',
+      flap: 'Solapa frontal amplia con costura crema',
+      buckles: 'Broche central push-lock y dos hebillas laterales en latón envejecido',
+      handle: 'Asa plana con puentes metálicos',
+      hardware: 'Correa bandolera ajustable con hombrera y mosquetones',
+    },
+    dispose: tracker.dispose,
+  };
+}
+
+// =========================================================================
+// 5. BANANO (banano.jpg)
+//    Cuero crazy-horse cognac moteado, forma media luna, cierre curvo, etiqueta escudo y remaches
+// =========================================================================
 function buildBanano(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-banano';
   const tracker = makeTracker();
 
-  const matCuero = pbrMaterial(THREE, 'leather', { color: 0x543120, roughness: 0.58 });
-  const matRibete = pbrMaterial(THREE, 'leather', { color: 0x351e13, roughness: 0.48 });
-  const matMetal = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29e57, roughness: 0.24, metalness: 0.9 });
+  const matCrazy = makeLeatherMat(THREE, tracker, {
+    base: '#7a3c20', dark: '#361709', light: '#b56334', roughness: 0.56, mottleStrength: 0.62, seed: 501,
+  });
+  const matCorrea = makeLeatherMat(THREE, tracker, {
+    base: '#5a2d18', dark: '#2c140a', light: '#854929', roughness: 0.54, seed: 502,
+  });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29e54, roughness: 0.25, metalness: 0.9 });
+  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xdcc4a2, roughness: 0.85, texture: false });
 
-  // Cuerpo curvo ergonómico (ExtrudeGeometry)
-  const cuerpoShape = new THREE.Shape();
-  cuerpoShape.moveTo(-0.92, -0.10);
-  cuerpoShape.quadraticCurveTo(0, 0.28, 0.92, -0.10);
-  cuerpoShape.quadraticCurveTo(0.86, 0.34, 0.55, 0.44);
-  cuerpoShape.quadraticCurveTo(0, 0.56, -0.55, 0.44);
-  cuerpoShape.quadraticCurveTo(-0.86, 0.34, -0.92, -0.10);
+  // Silueta media luna ancha y profunda
+  const shape = new THREE.Shape();
+  shape.moveTo(-1.05, 0.28);
+  shape.quadraticCurveTo(0, 0.42, 1.05, 0.28);
+  shape.quadraticCurveTo(0.84, -0.34, 0, -0.44);
+  shape.quadraticCurveTo(-0.84, -0.34, -1.05, 0.28);
 
-  const cuerpoGeo = extrudeProfile(THREE, cuerpoShape, { depth: 0.54, bevel: 0.055, segments: 4, center: true });
-  cuerpoGeo.rotateX(Math.PI / 2);
-  const cuerpo = new THREE.Mesh(cuerpoGeo, matCuero);
-  cuerpo.position.set(0, 0.46, 0.04);
+  const cuerpo = new THREE.Mesh(
+    extrudeProfile(THREE, shape, { depth: 0.46, bevel: 0.085, segments: 4, center: true }),
+    matCrazy
+  );
+  cuerpo.position.set(0, 0.54, 0.06);
   tagPart(cuerpo, 'compartimientos');
   root.add(cuerpo);
 
-  // Segundo compartimiento frontal
-  const bolsillo = new THREE.Mesh(bevelBox(THREE, 1.18, 0.40, 0.16, 0.045, 3), matRibete);
-  bolsillo.position.set(0, 0.42, 0.32);
-  tagPart(bolsillo, 'compartimientos');
-  root.add(bolsillo);
-
-  // 2 cierres metálicos
+  // Pestaña superior con relieve del cierre frontal curvo + tirador largo de cuero
   const cierres = new THREE.Group();
-  const c1 = new THREE.Mesh(bevelBox(THREE, 1.24, 0.04, 0.04, 0.01, 2), matMetal);
-  c1.position.set(0, 0.72, 0.16);
-  const c2 = new THREE.Mesh(bevelBox(THREE, 0.96, 0.036, 0.036, 0.01, 2), matMetal);
-  c2.position.set(0, 0.55, 0.40);
-  const tir1 = new THREE.Mesh(bevelBox(THREE, 0.08, 0.04, 0.03, 0.008, 2), matMetal);
-  tir1.position.set(0.45, 0.72, 0.19);
-  const tir2 = new THREE.Mesh(bevelBox(THREE, 0.08, 0.04, 0.03, 0.008, 2), matMetal);
-  tir2.position.set(-0.35, 0.55, 0.43);
-  cierres.add(c1, c2, tir1, tir2);
+  const visera = new THREE.Mesh(
+    tubeArc(THREE, [[-0.86, 0.72, 0.31], [-0.42, 0.82, 0.35], [0.42, 0.82, 0.35], [0.86, 0.72, 0.31]], {
+      radius: 0.058, tubular: 30, radial: 10,
+    }),
+    matCrazy
+  );
+  const riel = new THREE.Mesh(
+    tubeArc(THREE, [[-0.78, 0.66, 0.345], [0, 0.76, 0.388], [0.78, 0.66, 0.345]], {
+      radius: 0.022, tubular: 26, radial: 8,
+    }),
+    matLaton
+  );
+  const tirador = new THREE.Mesh(bevelBox(THREE, 0.11, 0.28, 0.036, 0.014, 2), matCrazy);
+  tirador.position.set(-0.56, 0.56, 0.39);
+  tirador.rotation.z = -0.14;
+  cierres.add(visera, riel, tirador);
+
+  // Pequeña etiqueta escudo de cuero al costado derecho
+  const escudo = new THREE.Shape();
+  escudo.moveTo(-0.11, 0.10);
+  escudo.lineTo(0.11, 0.10);
+  escudo.lineTo(0.11, -0.02);
+  escudo.lineTo(0, -0.12);
+  escudo.lineTo(-0.11, -0.02);
+  escudo.closePath();
+  const tag = new THREE.Mesh(extrudeProfile(THREE, escudo, { depth: 0.032, bevel: 0.008, segments: 2, center: true }), matCorrea);
+  tag.position.set(0.46, 0.58, 0.395);
+  cierres.add(tag);
   tagPart(cierres, 'cierres');
   root.add(cierres);
 
-  // Correa envolvente y hebilla
+  // Costura crema curva bajo el cierre
+  const puntadaGeo = bevelBox(THREE, 0.03, 0.014, 0.014, 0.003, 1);
+  const pts = [];
+  for (let i = 0; i < 24; i++) {
+    const t = -0.78 + (i / 23) * 1.56;
+    const y = 0.68 - t * t * 0.14;
+    pts.push([t, y, 0.382]);
+  }
+  root.add(instanceTransforms(THREE, puntadaGeo, matCostura, pts, { partId: 'compartimientos' }));
+
+  // Correa ancha de cuero curvada hacia atrás + remaches latón en puntas
   const correa = new THREE.Mesh(
     tubeArc(THREE, [
-      [-0.82, 0.46, -0.02], [-1.05, 0.46, -0.35], [-0.55, 0.46, -0.78],
-      [0, 0.46, -0.88], [0.55, 0.46, -0.78], [1.05, 0.46, -0.35], [0.82, 0.46, -0.02],
-    ], { radius: 0.055, tubular: 36, radial: 10 }),
-    matRibete
+      [-1.08, 0.72, 0.02], [-1.18, 0.68, -0.34], [-0.55, 0.68, -0.78],
+      [0.55, 0.68, -0.78], [1.18, 0.68, -0.34], [1.08, 0.72, 0.02],
+    ], { radius: 0.056, tubular: 36, radial: 10 }),
+    matCorrea
   );
-  const hebilla = new THREE.Mesh(bevelBox(THREE, 0.22, 0.14, 0.06, 0.015, 2), matMetal);
-  hebilla.position.set(0, 0.46, -0.88);
+  const remGeo = latheProfile(THREE, [[0.001, 0.025], [0.036, 0.02], [0.038, 0], [0.001, 0]], { segments: 14 });
   const correaGroup = new THREE.Group();
-  correaGroup.add(correa, hebilla);
+  correaGroup.add(correa, instanceTransforms(THREE, remGeo, matLaton, [
+    [-1.02, 0.72, 0.16, Math.PI / 2, 0, 0],
+    [1.02, 0.72, 0.16, Math.PI / 2, 0, 0],
+  ]));
   tagPart(correaGroup, 'correa');
   root.add(correaGroup);
 
-  addShadow(THREE, root, tracker, 2.5, 1.8);
+  addShadow(THREE, root, tracker, 2.7, 1.8);
   return {
     root,
     partLabels: {
-      compartimientos: 'Cuerpo ergonómico con 2 compartimientos en cuero',
-      cierres: 'Cierres metálicos independientes',
-      correa: 'Correa ajustable con hebilla metálica',
+      compartimientos: 'Cuero crazy-horse cognac moteado en forma media luna',
+      cierres: 'Visera curva con cierre superior, tirador largo y etiqueta escudo',
+      correa: 'Correa ancha en cuero con remaches de latón en los extremos',
     },
     dispose: tracker.dispose,
   };
 }
 
-// 6. Cartera (cuero color rojo)
+// =========================================================================
+// 6. CARTERA (cartera.jpg)
+//    Bolso vertical rojo/terracota, fuelle gris azulado, trenzado azul oscuro, solapa U + hebilla latón
+// =========================================================================
 function buildCartera(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-cartera';
   const tracker = makeTracker();
 
-  const matRojo = pbrMaterial(THREE, 'leather', { color: 0x8f1d24, roughness: 0.48 });
-  const matRojoOscuro = pbrMaterial(THREE, 'leather', { color: 0x611116, roughness: 0.54 });
-  const matOro = pbrMaterial(THREE, 'brushedMetal', { color: 0xd4af5a, roughness: 0.22, metalness: 0.92 });
-  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xf0d8c8, roughness: 0.85, texture: false });
+  const matRojo = makeLeatherMat(THREE, tracker, {
+    base: '#95352c', dark: '#541914', light: '#bc5747', roughness: 0.50, mottleStrength: 0.45, seed: 601,
+  });
+  const matFuelle = makeLeatherMat(THREE, tracker, {
+    base: '#5c727e', dark: '#35454d', light: '#7b94a2', roughness: 0.80, suede: true, seed: 602,
+  });
+  const matLace = pbrMaterial(THREE, 'rubber', { color: 0x162b36, roughness: 0.65, texture: false });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xcfaa5d, roughness: 0.24, metalness: 0.92 });
+  const matCorrea = makeLeatherMat(THREE, tracker, {
+    base: '#512316', dark: '#291009', light: '#753927', roughness: 0.52, seed: 603,
+  });
 
-  // Silueta trapecio elegante de cartera
-  const trapecio = new THREE.Shape();
-  trapecio.moveTo(-0.88, -0.58);
-  trapecio.lineTo(0.88, -0.58);
-  trapecio.lineTo(0.76, 0.58);
-  trapecio.lineTo(-0.76, 0.58);
-  trapecio.closePath();
+  // Panel trasero + lengüeta triangular superior con 2 remaches
+  const cuerpo = new THREE.Group();
+  const bodyShape = new THREE.Shape();
+  bodyShape.moveTo(-0.74, -0.78);
+  bodyShape.quadraticCurveTo(0, -0.94, 0.74, -0.78);
+  bodyShape.lineTo(0.56, 0.68);
+  bodyShape.lineTo(-0.56, 0.68);
+  bodyShape.closePath();
 
-  const cuerpoGeo = extrudeProfile(THREE, trapecio, { depth: 0.46, bevel: 0.055, segments: 4, center: true });
-  const cuerpo = new THREE.Mesh(cuerpoGeo, matRojo);
-  cuerpo.position.set(0, 0.68, 0);
-  tagPart(cuerpo, 'cuerpo');
-  root.add(cuerpo);
-
-  // Solapa frontal con broche dorado
-  const solapa = new THREE.Mesh(bevelBox(THREE, 1.48, 0.64, 0.10, 0.04, 3), matRojoOscuro);
-  solapa.position.set(0, 0.92, 0.27);
-  tagPart(solapa, 'solapa');
-  root.add(solapa);
-
-  const broche = new THREE.Group();
-  const placa = new THREE.Mesh(bevelBox(THREE, 0.24, 0.14, 0.04, 0.015, 2), matOro);
-  placa.position.set(0, 0.64, 0.325);
-  const giro = new THREE.Mesh(latheProfile(THREE, [[0.001, 0], [0.04, 0], [0.04, 0.045], [0.001, 0.045]], { segments: 18 }), matOro);
-  giro.rotation.x = Math.PI / 2;
-  giro.position.set(0, 0.64, 0.335);
-  broche.add(placa, giro);
-  tagPart(broche, 'broche');
-  root.add(broche);
-
-  // Asa superior estilizada + argollas
-  const asa = new THREE.Mesh(
-    tubeArc(THREE, [[-0.50, 1.28, 0], [-0.42, 1.66, 0], [0, 1.78, 0], [0.42, 1.66, 0], [0.50, 1.28, 0]], {
-      radius: 0.036, tubular: 32, radial: 12,
-    }),
-    matRojoOscuro
+  const backMesh = new THREE.Mesh(
+    extrudeProfile(THREE, bodyShape, { depth: 0.08, bevel: 0.018, segments: 2, center: true }),
+    matRojo
   );
-  const argollaGeo = new THREE.TorusGeometry(0.055, 0.014, 10, 20);
-  const asaGroup = new THREE.Group();
-  asaGroup.add(asa, instanceTransforms(THREE, argollaGeo, matOro, [
-    [-0.50, 1.28, 0, 0, Math.PI / 2, 0],
-    [0.50, 1.28, 0, 0, Math.PI / 2, 0],
-  ]));
-  tagPart(asaGroup, 'asa');
-  root.add(asaGroup);
+  backMesh.position.set(0, 0.86, -0.26);
+  const frontMesh = new THREE.Mesh(
+    extrudeProfile(THREE, bodyShape, { depth: 0.08, bevel: 0.018, segments: 2, center: true }),
+    matRojo
+  );
+  frontMesh.position.set(0, 0.86, 0.26);
 
-  // Costura decorativa en solapa
-  const puntadaGeo = bevelBox(THREE, 0.032, 0.01, 0.01, 0.002, 1);
-  const puntadas = [];
-  for (let i = 0; i < 16; i++) puntadas.push([-0.64 + i * (1.28 / 15), 0.63, 0.322]);
-  root.add(instanceTransforms(THREE, puntadaGeo, matCostura, puntadas, { partId: 'solapa' }));
+  // Fuelle lateral gris azulado visible a ambos lados
+  const fuelle = new THREE.Mesh(
+    extrudeProfile(THREE, bodyShape, { depth: 0.44, bevel: 0.012, segments: 2, center: true }),
+    matFuelle
+  );
+  fuelle.position.set(0, 0.86, 0);
+  fuelle.scale.set(0.95, 0.98, 1);
 
-  addShadow(THREE, root, tracker, 2.5, 1.3);
-  return {
-    root,
-    partLabels: {
-      cuerpo: 'Cuerpo estructurado en cuero rojo con fuelle',
-      solapa: 'Solapa frontal con costura fina',
-      broche: 'Broche metálico dorado de cierre seguro',
-      asa: 'Asa superior curva con herrajes dorados',
-    },
-    dispose: tracker.dispose,
-  };
-}
-
-// 7. Monedero (cuero color café con un broche)
-function buildMonedero(THREE) {
-  const root = new THREE.Group();
-  root.name = 'producto-monedero';
-  const tracker = makeTracker();
-
-  const matCuero = pbrMaterial(THREE, 'leather', { color: 0x6c3d22, roughness: 0.56 });
-  const matBorde = pbrMaterial(THREE, 'leather', { color: 0x4b2815, roughness: 0.48 });
-  const matBroche = pbrMaterial(THREE, 'brushedMetal', { color: 0xc9a152, roughness: 0.24, metalness: 0.9 });
-  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xe3cfb0, roughness: 0.85, texture: false });
-
-  // Cuerpo compacto redondeado
-  const cuerpo = new THREE.Mesh(bevelBox(THREE, 1.32, 0.92, 0.34, 0.09, 4), matCuero);
-  cuerpo.position.set(0, 0.50, 0);
+  // Lengüeta triangular superior trasera
+  const tabShape = new THREE.Shape();
+  tabShape.moveTo(-0.42, 0);
+  tabShape.lineTo(0.42, 0);
+  tabShape.quadraticCurveTo(0.18, 0.36, 0, 0.48);
+  tabShape.quadraticCurveTo(-0.18, 0.36, -0.42, 0);
+  const topTab = new THREE.Mesh(
+    extrudeProfile(THREE, tabShape, { depth: 0.07, bevel: 0.016, segments: 2, center: true }),
+    matRojo
+  );
+  topTab.position.set(0, 1.72, -0.26);
+  cuerpo.add(backMesh, fuelle, frontMesh, topTab);
   tagPart(cuerpo, 'cuerpo');
   root.add(cuerpo);
 
-  // Solapa curva superior
-  const solapaShape = new THREE.Shape();
-  solapaShape.moveTo(-0.62, 0.48);
-  solapaShape.lineTo(0.62, 0.48);
-  solapaShape.lineTo(0.62, -0.02);
-  solapaShape.quadraticCurveTo(0, -0.34, -0.62, -0.02);
-  solapaShape.closePath();
+  // Solapa frontal en U profunda
+  const flapShape = new THREE.Shape();
+  flapShape.moveTo(-0.56, 0.38);
+  flapShape.lineTo(0.56, 0.38);
+  flapShape.lineTo(0.56, -0.02);
+  flapShape.quadraticCurveTo(0, -0.68, -0.56, -0.02);
+  flapShape.closePath();
 
   const solapa = new THREE.Mesh(
-    extrudeProfile(THREE, solapaShape, { depth: 0.08, bevel: 0.025, segments: 3, center: true }),
-    matBorde
+    extrudeProfile(THREE, flapShape, { depth: 0.075, bevel: 0.02, segments: 3, center: true }),
+    matRojo
   );
-  solapa.position.set(0, 0.64, 0.19);
+  solapa.position.set(0, 1.18, 0.32);
   tagPart(solapa, 'solapa');
   root.add(solapa);
 
-  // Broche central tipo snap
-  const broche = new THREE.Mesh(
-    latheProfile(THREE, [[0.001, 0], [0.11, 0], [0.11, 0.032], [0.085, 0.052], [0.001, 0.056]], { segments: 24 }),
-    matBroche
-  );
-  broche.rotation.x = Math.PI / 2;
-  broche.position.set(0, 0.44, 0.245);
+  // Trenzado/lacing azul oscuro alrededor de la solapa y los bordes laterales
+  const laceGeo = bevelBox(THREE, 0.032, 0.016, 0.028, 0.005, 1);
+  const laces = [];
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
+    const x = -0.56 + t * 1.12;
+    const y = 1.16 - Math.sin(t * Math.PI) * 0.36;
+    laces.push([x, y, 0.365, 0, 0, (t - 0.5) * 0.9]);
+  }
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15;
+    const y = 0.14 + t * 1.38;
+    const x = 0.72 - t * 0.16;
+    laces.push([-x, y, 0.30, 0, 0, 0.25], [x, y, 0.30, 0, 0, -0.25]);
+  }
+  root.add(instanceTransforms(THREE, laceGeo, matLace, laces, { partId: 'solapa' }));
+
+  // Correa vertical frontal + hebilla rectangular de latón + remaches
+  const broche = new THREE.Group();
+  const strapFront = new THREE.Mesh(bevelBox(THREE, 0.15, 0.80, 0.035, 0.012, 2), matRojo);
+  strapFront.position.set(0, 0.74, 0.37);
+  const hebilla = new THREE.Mesh(makeBuckleFrame(THREE, 0.20, 0.22, 0.032, 0.028), matLaton);
+  hebilla.position.set(0, 0.80, 0.39);
+  const remGeo = latheProfile(THREE, [[0.001, 0.022], [0.028, 0.016], [0.03, 0], [0.001, 0]], { segments: 12 });
+  broche.add(strapFront, hebilla, instanceTransforms(THREE, remGeo, matLaton, [
+    [0, 1.05, 0.39, Math.PI / 2, 0, 0],
+    [0, 1.78, -0.21, Math.PI / 2, 0, 0],
+    [0, 1.66, -0.21, Math.PI / 2, 0, 0],
+  ]));
   tagPart(broche, 'broche');
   root.add(broche);
 
-  // Costura perimetral instanciada
-  const puntadaGeo = bevelBox(THREE, 0.032, 0.011, 0.011, 0.003, 1);
-  const puntadas = [];
-  for (let i = 0; i < 12; i++) {
-    const x = -0.52 + i * (1.04 / 11);
-    puntadas.push([x, 0.12, 0.175]);
-  }
-  root.add(instanceTransforms(THREE, puntadaGeo, matCostura, puntadas, { partId: 'cuerpo' }));
-
-  addShadow(THREE, root, tracker, 2.0, 1.1);
-  return {
-    root,
-    partLabels: {
-      cuerpo: 'Monedero compacto en cuero café con costura reforzada',
-      solapa: 'Solapa redondeada de cierre envolvente',
-      broche: 'Broche metálico central de presión',
-    },
-    dispose: tracker.dispose,
-  };
-}
-
-// 8. Bolso tipo banano (cruzado/paseo con cierre y compartimientos, color café)
-function buildBolsito(THREE) {
-  const root = new THREE.Group();
-  root.name = 'producto-bolsito';
-  const tracker = makeTracker();
-
-  const matCuero = pbrMaterial(THREE, 'leather', { color: 0x764324, roughness: 0.54 });
-  const matRibete = pbrMaterial(THREE, 'leather', { color: 0x4c2916, roughness: 0.46 });
-  const matMetal = pbrMaterial(THREE, 'brushedMetal', { color: 0xb9934c, roughness: 0.25, metalness: 0.9 });
-
-  // Silueta tipo gota / sling bag cruzado
-  const silueta = new THREE.Shape();
-  silueta.moveTo(-0.56, -0.68);
-  silueta.quadraticCurveTo(0, -0.82, 0.56, -0.68);
-  silueta.quadraticCurveTo(0.66, 0, 0.34, 0.68);
-  silueta.quadraticCurveTo(0, 0.80, -0.34, 0.68);
-  silueta.quadraticCurveTo(-0.66, 0, -0.56, -0.68);
-
-  const cuerpo = new THREE.Mesh(
-    extrudeProfile(THREE, silueta, { depth: 0.44, bevel: 0.06, segments: 4, center: true }),
-    matCuero
-  );
-  cuerpo.position.set(0, 0.82, 0);
-  tagPart(cuerpo, 'compartimientos');
-  root.add(cuerpo);
-
-  // Bolsillo frontal vertical con cierre
-  const bolsillo = new THREE.Mesh(bevelBox(THREE, 0.78, 0.76, 0.14, 0.045, 3), matRibete);
-  bolsillo.position.set(0, 0.62, 0.24);
-  tagPart(bolsillo, 'compartimientos');
-  root.add(bolsillo);
-
-  // Cierres
-  const cierres = new THREE.Group();
-  const cTop = new THREE.Mesh(bevelBox(THREE, 0.045, 0.94, 0.04, 0.01, 2), matMetal);
-  cTop.position.set(0.18, 0.92, 0.22);
-  cTop.rotation.z = 0.22;
-  const cFront = new THREE.Mesh(bevelBox(THREE, 0.62, 0.04, 0.036, 0.01, 2), matMetal);
-  cFront.position.set(0, 0.88, 0.31);
-  cierres.add(cTop, cFront);
-  tagPart(cierres, 'cierres');
-  root.add(cierres);
-
-  // Argolla superior y correa cruzada
-  const argolla = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 10, 22), matMetal);
-  argolla.position.set(0, 1.62, 0);
-  const correa = new THREE.Mesh(
-    tubeArc(THREE, [[0, 1.64, 0], [0.55, 1.38, -0.30], [0.68, 0.62, -0.40], [0.35, 0.24, -0.25]], {
-      radius: 0.048, tubular: 30, radial: 10,
+  // Correa delgada lateral/trasera conectada al cuerpo trasero
+  const asa = new THREE.Mesh(
+    tubeArc(THREE, [[-0.36, 1.56, -0.26], [-0.52, 2.02, -0.32], [0.52, 2.02, -0.32], [0.36, 1.56, -0.26]], {
+      radius: 0.028, tubular: 26, radial: 8,
     }),
-    matRibete
+    matCorrea
   );
-  const correaGroup = new THREE.Group();
-  correaGroup.add(argolla, correa);
-  tagPart(correaGroup, 'correa');
-  root.add(correaGroup);
+  tagPart(asa, 'asa');
+  root.add(asa);
 
   addShadow(THREE, root, tracker, 2.2, 1.4);
   return {
     root,
     partLabels: {
-      compartimientos: 'Cuerpo anatómico con compartimientos en cuero café',
-      cierres: 'Cierres metálicos de acceso rápido',
-      correa: 'Correa de paseo con argolla superior metálica',
+      cuerpo: 'Cuero rojo terracota con fuelle lateral gris azulado',
+      solapa: 'Solapa en U con trenzado artesanal azul oscuro en los bordes',
+      broche: 'Hebilla de latón y remaches verticales en lengüeta',
+      asa: 'Correa delgada de hombro en cuero oscuro',
     },
     dispose: tracker.dispose,
   };
 }
 
-// 9. Cinturón de cuero (color negro enrollado con hebilla)
+// =========================================================================
+// 7. MONEDERO (monedero.jpg)
+//    Cuero caramelo/miel, puntada en X crema en todo el borde, broche antiguo swing-hook
+// =========================================================================
+function buildMonedero(THREE) {
+  const root = new THREE.Group();
+  root.name = 'producto-monedero';
+  const tracker = makeTracker();
+
+  const matMiel = makeLeatherMat(THREE, tracker, {
+    base: '#ab6839', dark: '#733f1d', light: '#cb8852', roughness: 0.56, mottleStrength: 0.45, seed: 701,
+  });
+  const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xeed9b0, roughness: 0.88, texture: false });
+  const matPewter = pbrMaterial(THREE, 'brushedMetal', { color: 0x5c5b59, roughness: 0.34, metalness: 0.86 });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb99d5e, roughness: 0.30, metalness: 0.88 });
+
+  // Cuerpo compacto redondeado
+  const cuerpo = new THREE.Mesh(bevelBox(THREE, 1.48, 1.18, 0.36, 0.14, 4), matMiel);
+  cuerpo.position.set(0, 0.62, 0);
+  tagPart(cuerpo, 'cuerpo');
+  root.add(cuerpo);
+
+  // Solapa profunda en U
+  const flapShape = new THREE.Shape();
+  flapShape.moveTo(-0.71, 0.46);
+  flapShape.lineTo(0.71, 0.46);
+  flapShape.lineTo(0.71, 0.08);
+  flapShape.quadraticCurveTo(0, -0.46, -0.71, 0.08);
+  flapShape.closePath();
+  const solapa = new THREE.Mesh(
+    extrudeProfile(THREE, flapShape, { depth: 0.06, bevel: 0.018, segments: 3, center: true }),
+    matMiel
+  );
+  solapa.position.set(0, 0.78, 0.21);
+  tagPart(solapa, 'solapa');
+  root.add(solapa);
+
+  // Costura crema en "X" (dos trazos cruzados instanciados)
+  const trazoGeo = bevelBox(THREE, 0.068, 0.016, 0.018, 0.004, 1);
+  const xs = [];
+  // En la curva de la solapa
+  for (let i = 0; i < 11; i++) {
+    const t = i / 10;
+    const x = -0.64 + t * 1.28;
+    const y = 0.86 - Math.sin(t * Math.PI) * 0.26;
+    xs.push([x, y, 0.265, 0, 0, 0.78], [x, y, 0.265, 0, 0, -0.78]);
+  }
+  // En el borde inferior frontal
+  for (let i = 0; i < 11; i++) {
+    const x = -0.58 + (i / 10) * 1.16;
+    xs.push([x, 0.12, 0.195, 0, 0, 0.78], [x, 0.12, 0.195, 0, 0, -0.78]);
+  }
+  // En los laterales
+  for (let i = 0; i < 5; i++) {
+    const y = 0.26 + i * 0.16;
+    xs.push([-0.72, y, 0.16, 0, 0, 0.78], [-0.72, y, 0.16, 0, 0, -0.78]);
+    xs.push([0.72, y, 0.16, 0, 0, 0.78], [0.72, y, 0.16, 0, 0, -0.78]);
+  }
+  root.add(instanceTransforms(THREE, trazoGeo, matHilo, xs, { partId: 'solapa' }));
+
+  // Broche antiguo swing-hook con 4 remaches de latón
+  const broche = new THREE.Group();
+  const placa = new THREE.Mesh(bevelBox(THREE, 0.24, 0.19, 0.032, 0.012, 2), matPewter);
+  placa.position.set(0, 0.60, 0.255);
+  const gancho = new THREE.Mesh(
+    tubeArc(THREE, [[0, 0.68, 0.28], [0.05, 0.59, 0.30], [-0.04, 0.48, 0.29]], { radius: 0.018, tubular: 14, radial: 8 }),
+    matPewter
+  );
+  const remGeo = latheProfile(THREE, [[0.001, 0.02], [0.026, 0.015], [0.028, 0], [0.001, 0]], { segments: 12 });
+  broche.add(placa, gancho, instanceTransforms(THREE, remGeo, matLaton, [
+    [-0.085, 0.66, 0.27, Math.PI / 2, 0, 0],
+    [0.085, 0.66, 0.27, Math.PI / 2, 0, 0],
+    [-0.085, 0.54, 0.27, Math.PI / 2, 0, 0],
+    [0.085, 0.54, 0.27, Math.PI / 2, 0, 0],
+  ]));
+  tagPart(broche, 'broche');
+  root.add(broche);
+
+  // Pequeñas anillas laterales superiores
+  const aroGeo = new THREE.TorusGeometry(0.055, 0.012, 8, 16);
+  root.add(instanceTransforms(THREE, aroGeo, matPewter, [
+    [-0.78, 1.05, 0, 0, Math.PI / 2, 0],
+    [0.78, 1.05, 0, 0, Math.PI / 2, 0],
+  ], { partId: 'cuerpo' }));
+
+  addShadow(THREE, root, tracker, 2.1, 1.1);
+  return {
+    root,
+    partLabels: {
+      cuerpo: 'Cuero natural color caramelo con anillas laterales',
+      solapa: 'Solapa en U con costura artesanal en X de hilo crema',
+      broche: 'Broche antiguo de gancho giratorio con 4 remaches',
+    },
+    dispose: tracker.dispose,
+  };
+}
+
+// =========================================================================
+// 8. BOLSO TIPO BANANO (bolsito.jpg)
+//    Sling bag diagonal en cuero camel natural, bolsillo frontal cuadrado con 2 hebillas paralelas
+// =========================================================================
+function buildBolsito(THREE) {
+  const root = new THREE.Group();
+  root.name = 'producto-bolsito';
+  const tracker = makeTracker();
+
+  const matCamel = makeLeatherMat(THREE, tracker, {
+    base: '#ad7247', dark: '#764827', light: '#cf9265', roughness: 0.48, mottleStrength: 0.30, seed: 801,
+  });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb5954f, roughness: 0.28, metalness: 0.9 });
+  const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xf4ead8, roughness: 0.85, texture: false });
+
+  // Grupo inclinado en diagonal como se usa cruzado en la foto
+  const bag = new THREE.Group();
+  bag.rotation.z = 0.62;
+  bag.position.set(0.05, 0.92, 0);
+
+  // Silueta asimétrica alargada
+  const s = new THREE.Shape();
+  s.moveTo(-0.98, -0.34);
+  s.lineTo(0.45, -0.34);
+  s.quadraticCurveTo(0.88, -0.26, 1.06, 0.16);
+  s.quadraticCurveTo(0.95, 0.34, 0.60, 0.36);
+  s.lineTo(-0.88, 0.36);
+  s.quadraticCurveTo(-1.04, 0.30, -0.98, -0.34);
+
+  const cuerpo = new THREE.Mesh(
+    extrudeProfile(THREE, s, { depth: 0.38, bevel: 0.05, segments: 3, center: true }),
+    matCamel
+  );
+  tagPart(cuerpo, 'compartimientos');
+  bag.add(cuerpo);
+
+  // Bolsillo frontal grande rectangular con solapa redondeada
+  const bolsillo = new THREE.Mesh(bevelBox(THREE, 1.18, 0.56, 0.18, 0.05, 3), matCamel);
+  bolsillo.position.set(-0.24, -0.06, 0.26);
+  const solapa = new THREE.Mesh(bevelBox(THREE, 1.22, 0.32, 0.045, 0.02, 2), matCamel);
+  solapa.position.set(-0.24, 0.08, 0.36);
+  bag.add(bolsillo, solapa);
+
+  // Dos correas paralelas con hebillas de latón
+  const cierres = new THREE.Group();
+  const hebGeo = makeBuckleFrame(THREE, 0.16, 0.17, 0.026, 0.024);
+  const remGeo = latheProfile(THREE, [[0.001, 0.02], [0.024, 0.015], [0.026, 0], [0.001, 0]], { segments: 12 });
+  for (const sx of [-0.56, 0.08]) {
+    const correaB = new THREE.Mesh(bevelBox(THREE, 0.11, 0.42, 0.03, 0.01, 2), matCamel);
+    correaB.position.set(sx, -0.10, 0.375);
+    const heb = new THREE.Mesh(hebGeo, matLaton);
+    heb.position.set(sx, -0.14, 0.39);
+    cierres.add(correaB, heb);
+  }
+  // Cierre superior principal
+  const zip = new THREE.Mesh(bevelBox(THREE, 1.16, 0.038, 0.035, 0.01, 2), matLaton);
+  zip.position.set(-0.18, 0.33, 0.18);
+  cierres.add(zip);
+  tagPart(cierres, 'cierres');
+  bag.add(cierres);
+
+  // Esquina superior derecha con anilla y correa de cuero
+  const correaGroup = new THREE.Group();
+  const parche = new THREE.Mesh(makeLeafTabGeo(THREE, 0.24, 0.24, 0.032), matCamel);
+  parche.rotation.z = -Math.PI / 2;
+  parche.position.set(0.95, 0.12, 0.20);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.014, 10, 20), matLaton);
+  aro.position.set(1.10, 0.16, 0.12);
+  const correa = new THREE.Mesh(bevelBox(THREE, 0.72, 0.16, 0.04, 0.012, 2), matCamel);
+  correa.position.set(1.48, 0.20, 0.10);
+  correaGroup.add(parche, aro, correa, instanceTransforms(THREE, remGeo, matLaton, [
+    [0.86, 0.16, 0.22, Math.PI / 2, 0, 0],
+    [0.86, 0.04, 0.22, Math.PI / 2, 0, 0],
+    [1.22, 0.18, 0.13, Math.PI / 2, 0, 0],
+  ]));
+  tagPart(correaGroup, 'correa');
+  bag.add(correaGroup);
+
+  // Costuras crema en solapa
+  const puntadaGeo = bevelBox(THREE, 0.028, 0.01, 0.01, 0.002, 1);
+  const pts = [];
+  for (let i = 0; i < 16; i++) pts.push([-0.78 + i * (1.08 / 15), 0.21, 0.388]);
+  bag.add(instanceTransforms(THREE, puntadaGeo, matCostura, pts, { partId: 'compartimientos' }));
+
+  root.add(bag);
+  addShadow(THREE, root, tracker, 2.4, 1.4);
+  return {
+    root,
+    partLabels: {
+      compartimientos: 'Cuero natural camel con bolsillo frontal estructurado',
+      cierres: 'Dos hebillas paralelas de latón y cierre superior',
+      correa: 'Correa ancha con parche remachado y argolla metálica',
+    },
+    dispose: tracker.dispose,
+  };
+}
+
+// =========================================================================
+// 9. CINTURÓN DE CUERO (cinturon.jpg)
+//    Enrollado DE PIE en espiral, cuero café oscuro + interior gamuza clara,
+//    hebilla de latón U abajo-izquierda, trabilla de latón, hilo trenzado y remache
+// =========================================================================
 function buildCinturon(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-cinturon';
   const tracker = makeTracker();
 
-  const matNegro = pbrMaterial(THREE, 'leather', { color: 0x1c1b1c, roughness: 0.44 });
-  const matMetal = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29c54, roughness: 0.26, metalness: 0.92 });
+  const matExt = makeLeatherMat(THREE, tracker, {
+    base: '#4a281d', dark: '#21100b', light: '#7a4935', roughness: 0.48, bumpScale: 0.018, seed: 901,
+  });
+  const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc2a252, roughness: 0.24, metalness: 0.92 });
+  const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xdec499, roughness: 0.9, texture: false });
 
-  // Cinta enrollada en espiral 2D extruida en vertical (ancho del cinturón)
+  // Cinta enrollada de pie (eje Z) formando una rueda vertical fiel a cinturon.jpg
   const espiral = new THREE.Shape();
-  const puntosOut = [];
-  const puntosIn = [];
-  const pasos = 48;
+  const outPts = [];
+  const inPts = [];
+  const pasos = 64;
   const grosor = 0.052;
   for (let i = 0; i <= pasos; i++) {
     const t = i / pasos;
-    const ang = t * Math.PI * 3.15;
-    const r = 0.46 + t * 0.34;
+    const ang = -Math.PI * 0.72 + t * Math.PI * 3.85;
+    const r = 0.56 + t * 0.24;
     const rIn = r - grosor;
-    puntosOut.push([Math.cos(ang) * r, Math.sin(ang) * r]);
-    puntosIn.push([Math.cos(ang) * rIn, Math.sin(ang) * rIn]);
+    outPts.push([Math.cos(ang) * r, Math.sin(ang) * r]);
+    inPts.push([Math.cos(ang) * rIn, Math.sin(ang) * rIn]);
   }
-  espiral.moveTo(puntosOut[0][0], puntosOut[0][1]);
-  for (let i = 1; i < puntosOut.length; i++) espiral.lineTo(puntosOut[i][0], puntosOut[i][1]);
-  for (let i = puntosIn.length - 1; i >= 0; i--) espiral.lineTo(puntosIn[i][0], puntosIn[i][1]);
+  espiral.moveTo(outPts[0][0], outPts[0][1]);
+  for (let i = 1; i < outPts.length; i++) espiral.lineTo(outPts[i][0], outPts[i][1]);
+  for (let i = inPts.length - 1; i >= 0; i--) espiral.lineTo(inPts[i][0], inPts[i][1]);
   espiral.closePath();
 
-  const cintaGeo = extrudeProfile(THREE, espiral, { depth: 0.34, bevel: 0.012, segments: 2, center: false });
-  cintaGeo.rotateX(Math.PI / 2);
-  const cinta = new THREE.Mesh(cintaGeo, matNegro);
-  cinta.position.set(0, 0.36, 0);
+  const cintaGeo = extrudeProfile(THREE, espiral, { depth: 0.42, bevel: 0.012, segments: 2, center: true });
+  const cinta = new THREE.Mesh(cintaGeo, matExt);
+  cinta.position.set(0.08, 0.84, 0);
   tagPart(cinta, 'cinturon');
   root.add(cinta);
 
-  // Hebilla clásica de latón en el extremo exterior
+  // Extremidad doblada en la parte frontal izquierda con remache + trabilla de latón + hebilla U
   const hebillaGroup = new THREE.Group();
-  const marco = new THREE.Mesh(bevelBox(THREE, 0.14, 0.40, 0.24, 0.025, 2), matMetal);
-  marco.position.set(0.84, 0.19, -0.04);
-  const pasador = new THREE.Mesh(
-    latheProfile(THREE, [[0.001, 0], [0.014, 0], [0.014, 0.22], [0.001, 0.22]], { segments: 12 }),
-    matMetal
+  const plegado = new THREE.Mesh(makeLeafTabGeo(THREE, 0.44, 0.62, 0.09), matExt);
+  plegado.rotation.z = Math.PI;
+  plegado.position.set(-0.68, 0.74, 0.21);
+  plegado.rotation.y = -0.35;
+
+  // Remache dorado arriba del pliegue
+  const remache = new THREE.Mesh(
+    latheProfile(THREE, [[0.001, 0.03], [0.056, 0.022], [0.06, 0], [0.001, 0]], { segments: 18 }),
+    matLaton
   );
-  pasador.rotation.x = Math.PI / 2;
-  pasador.position.set(0.84, 0.19, -0.14);
-  const trabilla = new THREE.Mesh(bevelBox(THREE, 0.09, 0.38, 0.10, 0.015, 2), matNegro);
-  trabilla.position.set(0.76, 0.19, 0.14);
-  hebillaGroup.add(marco, pasador, trabilla);
+  remache.rotation.x = Math.PI / 2;
+  remache.position.set(-0.70, 0.88, 0.27);
+
+  // Trabilla gruesa rectangular de latón
+  const trabilla = new THREE.Mesh(bevelBox(THREE, 0.48, 0.13, 0.14, 0.04, 3), matLaton);
+  trabilla.position.set(-0.68, 0.67, 0.22);
+  trabilla.rotation.y = -0.35;
+
+  // Costura gruesa crema trenzada justo debajo de la trabilla
+  const puntadaGeo = bevelBox(THREE, 0.12, 0.026, 0.024, 0.008, 1);
+  const cos = [];
+  for (let i = 0; i < 3; i++) {
+    const y = 0.54 + i * 0.036;
+    cos.push([-0.82, y, 0.24, 0, -0.35, 0], [-0.55, y, 0.26, 0, -0.35, 0]);
+  }
+  hebillaGroup.add(plegado, remache, trabilla, instanceTransforms(THREE, puntadaGeo, matHilo, cos));
+
+  // Hebilla U redondeada en latón macizo conectada al pliegue + pasador curvo
+  const arcoHebilla = new THREE.Mesh(
+    tubeArc(THREE, [
+      [-0.86, 0.54, 0.22], [-0.88, 0.22, 0.22], [-0.68, 0.12, 0.24],
+      [-0.48, 0.22, 0.26], [-0.50, 0.54, 0.26],
+    ], { radius: 0.038, tubular: 24, radial: 10 }),
+    matLaton
+  );
+  const pasador = new THREE.Mesh(
+    tubeArc(THREE, [[-0.68, 0.54, 0.24], [-0.69, 0.30, 0.28], [-0.68, 0.11, 0.24]], { radius: 0.018, tubular: 14, radial: 8 }),
+    matLaton
+  );
+  hebillaGroup.add(arcoHebilla, pasador);
   tagPart(hebillaGroup, 'hebilla');
   root.add(hebillaGroup);
 
-  addShadow(THREE, root, tracker, 2.3, 2.1);
+  addShadow(THREE, root, tracker, 2.2, 1.5);
   return {
     root,
     partLabels: {
-      cinturon: 'Correa en cuero legítimo color negro con borde lujado',
-      hebilla: 'Hebilla clásica de latón macizo con pasador y trabilla',
+      cinturon: 'Correa enrollada de pie en cuero café oscuro graneado',
+      hebilla: 'Hebilla U en latón macizo con trabilla metálica, remache e hilo trenzado',
     },
     dispose: tracker.dispose,
   };
