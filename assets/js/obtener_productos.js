@@ -18,7 +18,49 @@ document.addEventListener("DOMContentLoaded", async () => {
   let seleccionado;
   let valoracionFicha;
   let modo3DActivo = false;
+  let tonoFotoActual = "original";
+  let tonoSolicitud = 0;
   let zoom = 1, x = 0, y = 0, arrastre = null;
+
+  async function aplicarTonoAFotos(toneId = tonoFotoActual) {
+    tonoFotoActual = toneId || "original";
+    const idActual = ++tonoSolicitud;
+    if (galeriaWrap) galeriaWrap.dataset.tonoFoto = tonoFotoActual;
+    if (!vistaActual) return;
+
+    const origPrincipal = vistaActual.src;
+    if (tonoFotoActual === "original" || !window.MysticFotoTonos?.renderizar) {
+      imagenFicha.src = origPrincipal;
+      tiraGaleria.querySelectorAll("img").forEach((img) => {
+        if (img.dataset.origSrc) img.src = img.dataset.origSrc;
+      });
+      return;
+    }
+
+    try {
+      const urlRecolor = await window.MysticFotoTonos.renderizar(origPrincipal, tonoFotoActual);
+      if (idActual !== tonoSolicitud) return;
+      imagenFicha.src = urlRecolor;
+
+      const imgs = [...tiraGaleria.querySelectorAll("img")];
+      await Promise.all(imgs.map(async (img) => {
+        const orig = img.dataset.origSrc;
+        if (!orig) return;
+        const u = orig === origPrincipal ? urlRecolor : await window.MysticFotoTonos.renderizar(orig, tonoFotoActual);
+        if (idActual === tonoSolicitud) img.src = u;
+      }));
+    } catch {
+      if (idActual !== tonoSolicitud) return;
+      imagenFicha.src = origPrincipal;
+      if (ayudaVisor && !modo3DActivo) {
+        ayudaVisor.textContent = "Para cambiar tonos en fotografías sin alterar el fondo, abre la tienda desde un servidor HTTP.";
+      }
+    }
+  }
+  document.addEventListener("tono-cuero-cambio", (e) => {
+    const tone = e?.detail?.tone || "original";
+    aplicarTonoAFotos(tone);
+  });
 
   function actualizarFoto() {
     const escala = vistaActual?.escala || 1;
@@ -129,6 +171,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       boton.title = vista.nombre;
       const miniatura = document.createElement("img");
       miniatura.src = vista.src;
+      miniatura.dataset.origSrc = vista.src;
       miniatura.alt = "";
       if (vista.escala > 1) {
         miniatura.style.transformOrigin = vista.x + "% " + vista.y + "%";
@@ -146,6 +189,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       superficie.dataset.detalle = String(vista.escala > 1);
       botones.forEach(b => b.setAttribute("aria-pressed", String(b === boton)));
       restablecer();
+      if (tonoFotoActual !== "original") aplicarTonoAFotos(tonoFotoActual);
     }
     seleccionarVista(vistas[0], botones[0]);
   }
@@ -161,6 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     valoracionFicha = window.MysticRatings.crear(producto);
     document.getElementById("valoracion-ficha").replaceChildren(valoracionFicha.elemento);
     document.getElementById("favorito-ficha").replaceChildren(window.MysticFavoritos.crear(producto));
+    tonoFotoActual = "original";
     if (galeriaWrap) galeriaWrap.dataset.tonoFoto = "original";
     if (window.MysticVisor3D?.aplicarTono) {
       window.MysticVisor3D.aplicarTono("original");

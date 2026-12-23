@@ -481,40 +481,6 @@ body {
   line-height: 1;
 }
 .paleta-muestra[aria-checked="true"] .paleta-color::before { content: "✓"; }
-.galeria-producto[data-tono-foto] .superficie-visor img,
-.galeria-producto[data-tono-foto] .galeria-miniatura img {
-  transition: filter .22s ease;
-}
-.galeria-producto[data-tono-foto="cognac"] .superficie-visor img,
-.galeria-producto[data-tono-foto="cognac"] .galeria-miniatura img {
-  filter: sepia(.35) saturate(1.55) hue-rotate(-10deg) brightness(.96) contrast(1.06);
-}
-.galeria-producto[data-tono-foto="chocolate"] .superficie-visor img,
-.galeria-producto[data-tono-foto="chocolate"] .galeria-miniatura img {
-  filter: sepia(.42) saturate(1.1) brightness(.72) contrast(1.16);
-}
-.galeria-producto[data-tono-foto="negro"] .superficie-visor img,
-.galeria-producto[data-tono-foto="negro"] .galeria-miniatura img {
-  filter: grayscale(.92) brightness(.76) contrast(1.22);
-}
-.galeria-producto[data-tono-foto="burdeos"] .superficie-visor img,
-.galeria-producto[data-tono-foto="burdeos"] .galeria-miniatura img {
-  filter: sepia(.45) saturate(1.85) hue-rotate(-38deg) brightness(.88) contrast(1.1);
-}
-.galeria-producto[data-tono-foto="camel"] .superficie-visor img,
-.galeria-producto[data-tono-foto="camel"] .galeria-miniatura img {
-  filter: sepia(.48) saturate(1.15) hue-rotate(8deg) brightness(1.08) contrast(.98);
-}
-.galeria-producto[data-tono-foto="oliva"] .superficie-visor img,
-.galeria-producto[data-tono-foto="oliva"] .galeria-miniatura img {
-  filter: sepia(.55) saturate(1.1) hue-rotate(48deg) brightness(.88) contrast(1.06);
-}
-@media (prefers-reduced-motion: reduce) {
-  .galeria-producto[data-tono-foto] .superficie-visor img,
-  .galeria-producto[data-tono-foto] .galeria-miniatura img {
-    transition: none;
-  }
-}
 .escena-ficha-3d {
   aspect-ratio: 1;
   width: 100%;
