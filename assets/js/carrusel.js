@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!productos.length) { carrusel.hidden = true; return; }
 
   let actual = 0, temporizador = null, detenido = false, sobre = false, foco = false, inicioX = null, reproduccionExplicita = false;
+  let arrastre = null, ignorarClickHasta = 0;
   const movimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
   const tarjetas = productos.map((producto, i) => {
     const boton = document.createElement("button");
@@ -32,7 +33,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     imagen.loading = i > 2 ? "lazy" : "eager";
     imagen.draggable = false;
     boton.append(imagen);
-    boton.addEventListener("click", () => {
+    boton.addEventListener("click", (evento) => {
+      if (Date.now() < ignorarClickHasta) { evento.preventDefault(); return; }
       if (i !== actual) { irA(i); return; }
       document.dispatchEvent(new CustomEvent("ver-producto", { detail: producto }));
     });
@@ -113,13 +115,26 @@ document.addEventListener("DOMContentLoaded", async () => {
       e.preventDefault(); irA(actual + (e.key === "ArrowRight" ? 1 : -1));
     }
   });
-  escenario.addEventListener("touchstart", e => { inicioX = e.changedTouches[0].clientX; }, {passive:true});
-  escenario.addEventListener("touchend", e => {
-    if (inicioX === null) return;
-    const delta = e.changedTouches[0].clientX - inicioX;
-    if (Math.abs(delta) > 40) irA(actual + (delta < 0 ? 1 : -1));
-    inicioX = null;
-  }, {passive:true});
+  escenario.addEventListener("pointerdown", e => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    arrastre = { id: e.pointerId, x: e.clientX, moved: false };
+    escenario.setPointerCapture(e.pointerId);
+  });
+  escenario.addEventListener("pointermove", e => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    if (Math.abs(e.clientX - arrastre.x) > 8) arrastre.moved = true;
+  });
+  function terminarArrastre(e) {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const delta = e.clientX - arrastre.x;
+    if (Math.abs(delta) > 40) {
+      ignorarClickHasta = Date.now() + 350;
+      irA(actual + (delta < 0 ? 1 : -1));
+    }
+    arrastre = null;
+  }
+  escenario.addEventListener("pointerup", terminarArrastre);
+  escenario.addEventListener("pointercancel", () => { arrastre = null; });
   movimiento.addEventListener("change", programar);
   mostrar();
   programar();

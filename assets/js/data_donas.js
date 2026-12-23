@@ -69,5 +69,12 @@ window.donasLocales = [
     "image": "banano_cruzado",
     "category": "salida",
     "description": "Banano cruzado con tres cierres y una correa."
+  },
+   {
+    "name": "Colección de Carteras",
+    "price": 49999,
+    "image": "carteras",
+    "category": "salida",
+    "description": "Sed de carteras de cuero, con cierre y broche."
   }
 ];
