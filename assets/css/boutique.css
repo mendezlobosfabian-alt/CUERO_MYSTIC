@@ -382,6 +382,59 @@ body {
   font-size: .82rem;
   color: var(--suave);
 }
+.visor-modos {
+  display: inline-flex;
+  gap: .35rem;
+  margin-bottom: .75rem;
+  padding: .25rem;
+  border: 1px solid var(--linea);
+  border-radius: 2rem;
+  background: var(--papel);
+}
+.visor-modos button {
+  border: 0;
+  border-radius: 2rem;
+  padding: .35rem .85rem;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.visor-modos button[aria-pressed="true"] {
+  background: var(--rosa);
+  color: #fffaf3;
+}
+.visor-modos button[hidden],
+.escena-ficha-3d[hidden],
+.galeria-producto[hidden],
+.controles-visor button[hidden] { display: none; }
+.escena-ficha-3d {
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  background: radial-gradient(circle at 50% 35%, #f8efe4, #e5d4c2);
+}
+#ficha-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+#ficha-3d-canvas:active { cursor: grabbing; }
+.controles-visor { flex-wrap: wrap; }
+.controles-visor button[aria-pressed="true"] {
+  background: var(--rosa);
+  border-color: var(--rosa);
+  color: #fffaf3;
+}
+[data-tema="oscuro"] .escena-ficha-3d {
+  background: radial-gradient(circle at 50% 35%, #3a2b23, #241a15);
+}
 [data-tema="oscuro"] .carrito-deshacer-barra { background: #3b2d24; }
 @media (prefers-reduced-motion: reduce) {
   .vista-catalogo::before, .custom-card::after { transition: none; }

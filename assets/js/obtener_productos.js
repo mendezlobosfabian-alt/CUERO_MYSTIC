@@ -6,9 +6,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   const reducir = document.getElementById("reducir-visor");
   const ampliar = document.getElementById("ampliar-visor");
   const tiraGaleria = document.getElementById("galeria-miniaturas");
+  const galeriaWrap = document.getElementById("galeria-producto");
+  const escena3D = document.getElementById("escena-ficha-3d");
+  const btnModo3D = document.getElementById("modo-visor-3d");
+  const btnModoFotos = document.getElementById("modo-visor-fotos");
+  const btnGiro3D = document.getElementById("ficha-3d-giro");
+  const btnSolapa3D = document.getElementById("ficha-3d-solapa");
+  const ayudaVisor = document.getElementById("ayuda-visor");
   let vistaActual = null;
   let seleccionado;
   let valoracionFicha;
+  let modo3DActivo = false;
   let zoom = 1, x = 0, y = 0, arrastre = null;
 
   function actualizarFoto() {
@@ -18,14 +26,53 @@ document.addEventListener("DOMContentLoaded", async () => {
     imagenFicha.style.setProperty("--origen-y", (vistaActual?.y ?? 50) + "%");
     imagenFicha.style.setProperty("--foto-x", x + "px");
     imagenFicha.style.setProperty("--foto-y", y + "px");
-    reducir.disabled = zoom <= 1;
-    ampliar.disabled = zoom >= 3;
+    if (!modo3DActivo) {
+      reducir.disabled = zoom <= 1;
+      ampliar.disabled = zoom >= 3;
+    }
   }
+  function cambiarModoVisor(usar3D) {
+    const disponible = Boolean(window.MysticVisor3D?.disponible?.());
+    modo3DActivo = Boolean(usar3D && disponible);
+    if (btnModo3D) {
+      btnModo3D.hidden = !disponible;
+      btnModo3D.setAttribute("aria-pressed", String(modo3DActivo));
+    }
+    if (btnModoFotos) {
+      btnModoFotos.setAttribute("aria-pressed", String(!modo3DActivo));
+    }
+    if (escena3D) escena3D.hidden = !modo3DActivo;
+    if (galeriaWrap) galeriaWrap.hidden = modo3DActivo;
+    if (btnGiro3D) btnGiro3D.hidden = !modo3DActivo;
+    if (btnSolapa3D && !modo3DActivo) btnSolapa3D.hidden = true;
+    if (modo3DActivo) {
+      reducir.disabled = false;
+      ampliar.disabled = false;
+      window.MysticVisor3D?.pausar?.(false);
+      window.MysticVisor3D?.redimensionar?.();
+    } else {
+      window.MysticVisor3D?.pausar?.(true);
+      actualizarFoto();
+      if (ayudaVisor) ayudaVisor.textContent = "Usa + y − para ampliar la fotografía. Arrastra para moverla.";
+    }
+  }
+  btnModo3D?.addEventListener("click", () => cambiarModoVisor(true));
+  btnModoFotos?.addEventListener("click", () => cambiarModoVisor(false));
+  document.addEventListener("visor-3d-fallback", () => cambiarModoVisor(false));
+
   function restablecer() {
+    if (modo3DActivo) {
+      window.MysticVisor3D?.restablecer?.();
+      return;
+    }
     zoom = 1; x = 0; y = 0; arrastre = null;
     actualizarFoto();
   }
   function cambiarZoom(cambio) {
+    if (modo3DActivo) {
+      window.MysticVisor3D?.zoom?.(cambio);
+      return;
+    }
     zoom = Math.max(1, Math.min(3, zoom + cambio));
     const limiteX = superficie.clientWidth * (zoom - 1) / 2;
     const limiteY = superficie.clientHeight * (zoom - 1) / 2;
@@ -114,6 +161,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("favorito-ficha").replaceChildren(window.MysticFavoritos.crear(producto));
     restablecer();
     ficha.showModal();
+    const ok3D = window.MysticVisor3D?.disponible?.() ? window.MysticVisor3D.abrir(producto) : false;
+    cambiarModoVisor(ok3D);
   }
   document.addEventListener("ver-producto", evento => abrirFicha(evento.detail));
   document.getElementById("agregar-detalle").addEventListener("click", () => {
