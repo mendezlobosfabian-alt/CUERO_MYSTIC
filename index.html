@@ -9,14 +9,6 @@
     <meta property="og:title" content="Mystic Leather · Colección en cuero" />
     <meta property="og:description" content="Maletines, bananos, carteras, cinturones y accesorios en cuero trabajado a mano. Explora en 3D y pide directo por WhatsApp." />
     <meta property="og:type" content="website" />
-    <script type="importmap">
-      {
-        "imports": {
-          "three": "./assets/vendor/three/three.module.js",
-          "three/addons/": "./assets/vendor/three/addons/"
-        }
-      }
-    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -112,55 +104,16 @@
 
     <!-- Contenedor principal de la tienda de cuero -->
     <div class="container my-5">
-      <section class="presentacion-boutique hero-3dweb" aria-labelledby="titulo-tienda">
+      <section class="presentacion-boutique" aria-labelledby="titulo-tienda">
         <div class="hero-texto">
           <p class="boutique-rotulo">Mystic Leather · Talabartería</p>
           <h1 id="titulo-tienda">Cuero trabajado a mano para acompañarte años</h1>
-          <p class="boutique-intro">Maletines, bananos, carteras y cinturones en cuero legítimo. Inspecciona el acabado en 3D, compara la colección y arma tu pedido por WhatsApp.</p>
-          <div class="hero-acciones">
-            <a class="boutique-enlace boutique-enlace-principal" href="#catalogo" data-fx="fill" data-specular>Ver catálogo <span aria-hidden="true">↓</span></a>
-            <a class="boutique-enlace" href="#carrusel-donas" data-fx="line">Galería fotográfica</a>
-          </div>
-          <div class="hero-estudio-controles" aria-label="Configurador de estudio 3D">
-            <fieldset class="acabados-3d">
-              <legend>Acabado del maletín 3D</legend>
-              <label class="acabado-opcion">
-                <input type="radio" name="finish" value="cognac" checked />
-                <span class="acabado-muestra acabado-cognac" aria-hidden="true"></span>
-                <span>Cognac</span>
-              </label>
-              <label class="acabado-opcion">
-                <input type="radio" name="finish" value="espresso" />
-                <span class="acabado-muestra acabado-espresso" aria-hidden="true"></span>
-                <span>Espresso</span>
-              </label>
-              <label class="acabado-opcion">
-                <input type="radio" name="finish" value="olive" />
-                <span class="acabado-muestra acabado-olive" aria-hidden="true"></span>
-                <span>Oliva</span>
-              </label>
-            </fieldset>
-            <div class="hero-estudio-fila">
-              <button type="button" id="toggle-solapa" class="control-3d-btn" aria-pressed="false">Abrir solapa</button>
-              <p id="pieza-3d-estado" class="pieza-3d-estado" role="status" aria-live="polite">Arrastra el maletín para girarlo o toca una pieza.</p>
-            </div>
-          </div>
+          <p class="boutique-intro">Maletines, bananos, carteras y cinturones en cuero legítimo. Explora la colección, revisa sus detalles y arma tu pedido por WhatsApp.</p>
         </div>
-        <figure class="visor-hero-marco">
-          <div class="visor-hero-escena" data-viewfinder>
-            <img id="visor-3d-poster" class="visor-3d-poster" src="assets/img-products/bolso.jpg" alt="Maletín de cuero Mystic Leather" fetchpriority="high" />
-            <canvas id="visor-3d-canvas" tabindex="0" width="900" height="720" role="img" aria-label="Visor 3D interactivo de maletín de cuero Mystic Leather" hidden></canvas>
-          </div>
-          <figcaption class="visor-hero-barra">
-            <span class="visor-pista">Arrastra para girar · Ctrl + rueda para zoom</span>
-            <div class="visor-hero-botones">
-              <button type="button" id="visor-3d-menos" aria-label="Alejar modelo 3D">−</button>
-              <button type="button" id="visor-3d-mas" aria-label="Acercar modelo 3D">+</button>
-              <button type="button" id="visor-3d-giro" aria-pressed="false">Pausar giro</button>
-              <button type="button" id="visor-3d-reset">Restablecer</button>
-            </div>
-          </figcaption>
-        </figure>
+        <div class="hero-acciones">
+          <a class="boutique-enlace boutique-enlace-principal" href="#catalogo" data-fx="fill" data-specular>Ver catálogo <span aria-hidden="true">↓</span></a>
+          <a class="boutique-enlace" href="#carrusel-donas" data-fx="line">Galería fotográfica</a>
+        </div>
       </section>
       <section id="carrusel-donas" class="carrusel-donas" aria-label="Galería de productos" aria-roledescription="carrusel">
         <div class="carrusel-escenario"></div>
@@ -266,6 +219,5 @@
     <script src="assets/js/obtener_productos.js?v=coleccion-1"></script>
     <script src="assets/js/carrusel.js?v=boutique-2"></script>
     <script src="assets/js/app.js"></script>
-    <script type="module" src="assets/js/visor-3d.js"></script>
   </body>
 </html>
