@@ -160,7 +160,11 @@ function abrir(producto) {
   spinEnabled = !motionQuery.matches;
 
   try {
-    model = createProductModel3D(THREE, producto.image);
+    model = createProductModel3D(THREE, producto.image, {
+      onReady: () => {
+        if (viewer) viewer.render();
+      },
+    });
   } catch (err) {
     console.warn('Error al crear modelo 3D:', err);
     return false;
@@ -180,12 +184,13 @@ function abrir(producto) {
   viewer = createOrbitViewer(THREE, canvas, model.root, {
     RoomEnvironment,
     fov: 31,
-    exposure: 1.14,
+    exposure: 0.92,
     toneMapping: 'agx',
     margin: 1.04,
     autoRotate: spinEnabled,
-    initialAz: 0.48,
-    initialEl: 0.25,
+    initialAz: 0.2,
+    initialEl: 0.2,
+    spinSpeed: 0.1,
     minZoom: 0.62,
     maxZoom: 1.75,
     onPartSelect(partId) {
