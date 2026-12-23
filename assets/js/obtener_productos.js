@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let seleccionado;
   let valoracionFicha;
   let modo3DActivo = false;
+  let producto3DCargado = null;
   let tonoFotoActual = "original";
   let tonoSolicitud = 0;
   let zoom = 1, x = 0, y = 0, arrastre = null;
@@ -100,7 +101,25 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (ayudaVisor) ayudaVisor.textContent = "Usa + y − para ampliar la fotografía. Arrastra para moverla.";
     }
   }
-  btnModo3D?.addEventListener("click", () => cambiarModoVisor(true));
+  ficha.addEventListener("close", () => { producto3DCargado = null; });
+  btnModo3D?.addEventListener("click", () => {
+    if (!window.MysticVisor3D?.disponible?.() || !seleccionado) {
+      cambiarModoVisor(false);
+      return;
+    }
+    if (producto3DCargado !== seleccionado) {
+      const ok3D = window.MysticVisor3D.abrir(seleccionado);
+      if (!ok3D) {
+        cambiarModoVisor(false);
+        return;
+      }
+      producto3DCargado = seleccionado;
+      if (tonoFotoActual !== "original" && window.MysticVisor3D.aplicarTono) {
+        window.MysticVisor3D.aplicarTono(tonoFotoActual);
+      }
+    }
+    cambiarModoVisor(true);
+  });
   btnModoFotos?.addEventListener("click", () => cambiarModoVisor(false));
   document.addEventListener("visor-3d-fallback", () => cambiarModoVisor(false));
 
@@ -217,8 +236,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     restablecer();
     ficha.showModal();
-    const ok3D = window.MysticVisor3D?.disponible?.() ? window.MysticVisor3D.abrir(producto) : false;
-    cambiarModoVisor(ok3D);
+    producto3DCargado = null;
+    window.MysticVisor3D?.cerrar?.();
+    cambiarModoVisor(false);
   }
   document.addEventListener("ver-producto", evento => abrirFicha(evento.detail));
   document.getElementById("agregar-detalle").addEventListener("click", () => {
