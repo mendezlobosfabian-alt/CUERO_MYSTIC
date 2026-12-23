@@ -62,12 +62,17 @@ function aplicarTono(toneId) {
     model.setTone(tone.id);
     viewer?.render();
   }
+  const galeria = document.getElementById('galeria-producto');
+  if (galeria) galeria.dataset.tonoFoto = activeTone;
   if (paletaMuestras) {
     paletaMuestras.querySelectorAll('[role="radio"]').forEach((el) => {
       el.setAttribute('aria-checked', String(el.dataset.tone === activeTone));
     });
   }
-  setAyuda(`Tono ${tone.label} aplicado al modelo 3D.`);
+  const escena3D = document.getElementById('escena-ficha-3d');
+  const en3D = Boolean(escena3D && !escena3D.hidden);
+  setAyuda(`Tono ${tone.label} aplicado ${en3D ? 'al modelo 3D' : 'a la fotografía'}.`);
+  document.dispatchEvent(new CustomEvent('tono-cuero-cambio', { detail: { tone: activeTone, label: tone.label } }));
 }
 
 paletaMuestras?.addEventListener('keydown', (e) => {
@@ -162,8 +167,10 @@ function abrir(producto) {
   }
 
   if (paletaWrap) {
-    paletaWrap.hidden = typeof model.setTone !== 'function';
+    paletaWrap.hidden = false;
   }
+  const galeria = document.getElementById('galeria-producto');
+  if (galeria) galeria.dataset.tonoFoto = activeTone;
   if (paletaMuestras) {
     paletaMuestras.querySelectorAll('[role="radio"]').forEach((el) => {
       el.setAttribute('aria-checked', String(el.dataset.tone === activeTone));
@@ -280,6 +287,8 @@ window.MysticVisor3D = {
     if (flapOpen) setFlap(false);
     viewer?.reset();
   },
+  aplicarTono,
+  obtenerTono: () => activeTone,
   redimensionar: () => {
     viewer?.resize();
     viewer?.render();

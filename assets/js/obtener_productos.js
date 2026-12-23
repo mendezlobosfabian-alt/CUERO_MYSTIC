@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       btnModoFotos.setAttribute("aria-pressed", String(!modo3DActivo));
     }
     if (escena3D) escena3D.hidden = !modo3DActivo;
-    if (paleta3D) paleta3D.hidden = !modo3DActivo;
+    if (paleta3D) paleta3D.hidden = false;
     if (galeriaWrap) galeriaWrap.hidden = modo3DActivo;
     if (btnGiro3D) btnGiro3D.hidden = !modo3DActivo;
     if (btnSolapa3D && !modo3DActivo) btnSolapa3D.hidden = true;
@@ -161,6 +161,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     valoracionFicha = window.MysticRatings.crear(producto);
     document.getElementById("valoracion-ficha").replaceChildren(valoracionFicha.elemento);
     document.getElementById("favorito-ficha").replaceChildren(window.MysticFavoritos.crear(producto));
+    if (galeriaWrap) galeriaWrap.dataset.tonoFoto = "original";
+    if (window.MysticVisor3D?.aplicarTono) {
+      window.MysticVisor3D.aplicarTono("original");
+    } else {
+      const muestras = document.getElementById("paleta-muestras");
+      muestras?.querySelectorAll('[role="radio"]').forEach((el) => {
+        el.setAttribute("aria-checked", String(el.dataset.tone === "original"));
+      });
+    }
     restablecer();
     ficha.showModal();
     const ok3D = window.MysticVisor3D?.disponible?.() ? window.MysticVisor3D.abrir(producto) : false;
