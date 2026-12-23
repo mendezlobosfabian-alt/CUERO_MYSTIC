@@ -4,11 +4,9 @@ const dialogCarrito = document.getElementById("carrito-dialog");
 const listaCarrito = document.getElementById("carrito-items");
 const botonCarrito = document.getElementById("abrir-carrito");
 const botonWhatsApp = document.getElementById("enviar-whatsapp");
-const botonCopiar = document.getElementById("copiar-pedido");
 const barraDeshacer = document.getElementById("carrito-deshacer-barra");
 const textoDeshacer = document.getElementById("carrito-deshacer-texto");
 const botonDeshacer = document.getElementById("carrito-deshacer");
-const estadoCopia = document.getElementById("carrito-estado-copia");
 // Número existente de la tienda, en formato internacional sin el signo +.
 const numeroWhatsApp = "56994151128"; //aqui va el numero de whatsapp de la tienda
 let ultimoEliminado = null;
@@ -132,9 +130,7 @@ function actualizarCarrito() {
   document.getElementById("subtotal").textContent = formatoPrecio(subtotal);
   document.getElementById("contador-carrito").textContent = unidades;
   botonWhatsApp.disabled = !articulosCarrito.size;
-  if (botonCopiar) botonCopiar.disabled = !articulosCarrito.size;
   if (barraDeshacer) barraDeshacer.hidden = !ultimoEliminado;
-  if (estadoCopia && !articulosCarrito.size) estadoCopia.textContent = "";
 }
 
 function construirResumenPedido() {
@@ -158,17 +154,6 @@ botonDeshacer?.addEventListener("click", () => {
   guardarCarrito();
   actualizarCarrito();
   document.getElementById("aviso-carrito").textContent = producto.name.trim() + " restaurado al carrito.";
-});
-
-botonCopiar?.addEventListener("click", async () => {
-  if (!articulosCarrito.size) return;
-  const mensaje = construirResumenPedido();
-  try {
-    await navigator.clipboard.writeText(mensaje);
-    if (estadoCopia) estadoCopia.textContent = "Resumen copiado al portapapeles.";
-  } catch {
-    if (estadoCopia) estadoCopia.textContent = "No se pudo copiar automáticamente; usa Enviar por WhatsApp.";
-  }
 });
 
 botonWhatsApp.addEventListener("click", () => {

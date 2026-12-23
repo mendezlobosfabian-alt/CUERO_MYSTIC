@@ -389,12 +389,6 @@ body {
 }
 .accion-secundaria:hover:not(:disabled) { border-color: var(--cuero); color: var(--cuero); }
 .accion-secundaria:disabled { opacity: .48; cursor: not-allowed; }
-.carrito-estado-copia {
-  margin: .5rem 0 0;
-  min-height: 1.1em;
-  font-size: .82rem;
-  color: var(--suave);
-}
 .visor-modos {
   display: inline-flex;
   gap: .35rem;
