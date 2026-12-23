@@ -1,4 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
+  // Register before catalog fetches so carousel clicks cannot arrive during the async setup gap.
+  document.addEventListener("ver-producto", evento => abrirFicha(evento.detail));
   const contenedor = document.getElementById("donas-container");
   const ficha = document.getElementById("producto-dialog");
   const imagenFicha = document.getElementById("producto-imagen");
@@ -240,7 +242,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.MysticVisor3D?.cerrar?.();
     cambiarModoVisor(false);
   }
-  document.addEventListener("ver-producto", evento => abrirFicha(evento.detail));
   document.getElementById("agregar-detalle").addEventListener("click", () => {
     if (!seleccionado) return;
     agregarProductoAlCarrito(seleccionado);
