@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createOrbitViewer, disposeObject } from './3dweb/studio-3d.mjs';
-import { createProductModel3D } from './3dweb-productos.js';
+import { createProductModel3D, LEATHER_TONES } from './3dweb-productos.js';
 
 const hasWebGL = (() => {
   try {
@@ -17,15 +17,76 @@ const canvas = document.getElementById('ficha-3d-canvas');
 const ayuda = document.getElementById('ayuda-visor');
 const btnGiro = document.getElementById('ficha-3d-giro');
 const btnSolapa = document.getElementById('ficha-3d-solapa');
+const paletaWrap = document.getElementById('paleta-colores-3d');
+const paletaMuestras = document.getElementById('paleta-muestras');
 const dialog = document.getElementById('producto-dialog');
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let viewer = null;
 let model = null;
+let activeTone = 'original';
 let spinEnabled = !motionQuery.matches;
 let flapOpen = false;
 let flapProgress = 0;
 let flapAnim = 0;
+
+function renderPaleta() {
+  if (!paletaMuestras) return;
+  paletaMuestras.replaceChildren();
+  LEATHER_TONES.forEach((tone) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'paleta-muestra';
+    btn.setAttribute('role', 'radio');
+    btn.dataset.tone = tone.id;
+    btn.setAttribute('aria-checked', String(tone.id === activeTone));
+    btn.setAttribute('aria-label', `Tono ${tone.label}`);
+    btn.title = tone.label;
+    btn.style.setProperty('--swatch-color', tone.swatch);
+    const dot = document.createElement('span');
+    dot.className = 'paleta-color';
+    dot.setAttribute('aria-hidden', 'true');
+    const txt = document.createElement('span');
+    txt.className = 'paleta-nombre';
+    txt.textContent = tone.label;
+    btn.append(dot, txt);
+    btn.addEventListener('click', () => aplicarTono(tone.id));
+    paletaMuestras.append(btn);
+  });
+}
+
+function aplicarTono(toneId) {
+  const tone = LEATHER_TONES.find((t) => t.id === toneId) || LEATHER_TONES[0];
+  activeTone = tone.id;
+  if (model?.setTone) {
+    model.setTone(tone.id);
+    viewer?.render();
+  }
+  if (paletaMuestras) {
+    paletaMuestras.querySelectorAll('[role="radio"]').forEach((el) => {
+      el.setAttribute('aria-checked', String(el.dataset.tone === activeTone));
+    });
+  }
+  setAyuda(`Tono ${tone.label} aplicado al modelo 3D.`);
+}
+
+paletaMuestras?.addEventListener('keydown', (e) => {
+  const items = [...paletaMuestras.querySelectorAll('[role="radio"]')];
+  const idx = items.findIndex((el) => el.dataset.tone === activeTone);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    const next = items[(idx + 1) % items.length];
+    aplicarTono(next.dataset.tone);
+    next.focus();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const prev = items[(idx - 1 + items.length) % items.length];
+    aplicarTono(prev.dataset.tone);
+    prev.focus();
+  }
+});
+
+renderPaleta();
 
 function setAyuda(texto) {
   if (ayuda) ayuda.textContent = texto;
@@ -90,6 +151,7 @@ function abrir(producto) {
   destroyCurrent();
   flapOpen = false;
   flapProgress = 0;
+  activeTone = 'original';
   spinEnabled = !motionQuery.matches;
 
   try {
@@ -97,6 +159,15 @@ function abrir(producto) {
   } catch (err) {
     console.warn('Error al crear modelo 3D:', err);
     return false;
+  }
+
+  if (paletaWrap) {
+    paletaWrap.hidden = typeof model.setTone !== 'function';
+  }
+  if (paletaMuestras) {
+    paletaMuestras.querySelectorAll('[role="radio"]').forEach((el) => {
+      el.setAttribute('aria-checked', String(el.dataset.tone === activeTone));
+    });
   }
 
   viewer = createOrbitViewer(THREE, canvas, model.root, {

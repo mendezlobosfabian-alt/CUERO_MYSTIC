@@ -63,7 +63,10 @@
     <header class="barra-superior">
       <div class="barra-contenido">
         <div class="barra-ubicacion">
-          <span class="barra-ubicacion-texto">Arturo Prat #2556, local 18 "Paseo San Javier"</span>
+          <div class="barra-ubicacion-detalle">
+            <span class="barra-ubicacion-titulo">Encuentranos en:</span>
+            <span class="barra-ubicacion-texto">Arturo Prat #2556, local 18 "Paseo San Javier"</span>
+          </div>
           <a
             href="https://www.google.com/maps/place/Mystic+Leather/@-35.5951712,-71.7333993,17z/data=!3m1!4b1!4m6!3m5!1s0x9665e90055909fc5:0x75eb52f39aa3ad4d!8m2!3d-35.5951712!4d-71.7333993!16s%2Fg%2F11mspvfs42?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"
             target="_blank"
@@ -173,11 +176,15 @@
       <div class="producto-detalle">
         <div class="visor-producto">
           <div id="visor-modos" class="visor-modos" role="group" aria-label="Modo de visualización">
-            <button type="button" id="modo-visor-3d" aria-pressed="true" hidden>Vista 3D</button>
             <button type="button" id="modo-visor-fotos" aria-pressed="false">Fotografías</button>
+            <button type="button" id="modo-visor-3d" aria-pressed="true" hidden>Vista 3D</button>
           </div>
           <div id="escena-ficha-3d" class="escena-ficha-3d" hidden>
             <canvas id="ficha-3d-canvas" tabindex="0" width="680" height="680" role="img" aria-label="Modelo 3D interactivo del producto"></canvas>
+          </div>
+          <div id="paleta-colores-3d" class="paleta-colores-3d" hidden>
+            <span class="paleta-titulo">Tonos de cuero</span>
+            <div id="paleta-muestras" class="paleta-muestras" role="radiogroup" aria-label="Paleta de colores del modelo 3D"></div>
           </div>
           <div id="galeria-producto" class="galeria-producto">
             <div id="galeria-miniaturas" class="galeria-miniaturas" aria-label="Vistas del producto"></div>

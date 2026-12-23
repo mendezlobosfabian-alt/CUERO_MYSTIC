@@ -126,6 +126,81 @@ function makeLeatherTextures(THREE, tracker, {
   return { map, bumpMap };
 }
 
+// Paleta de tonos de cuero compartida para previsualizar acabados en vivo
+export const LEATHER_TONES = [
+  { id: 'original', label: 'Original', swatch: '#7a4222' },
+  { id: 'cognac', label: 'Coñac', swatch: '#9c4e24', base: '#944a22', dark: '#4a210c', light: '#c9743c' },
+  { id: 'chocolate', label: 'Chocolate', swatch: '#4a2819', base: '#4f2b1c', dark: '#211009', light: '#7a462f' },
+  { id: 'negro', label: 'Negro', swatch: '#201e1f', base: '#252324', dark: '#0e0d0e', light: '#433f40' },
+  { id: 'burdeos', label: 'Burdeos', swatch: '#7a1f28', base: '#7f242c', dark: '#3b0c10', light: '#b3444c' },
+  { id: 'camel', label: 'Camel', swatch: '#b57c4f', base: '#b57b4e', dark: '#794d2c', light: '#d8a173' },
+  { id: 'oliva', label: 'Oliva', swatch: '#4b553b', base: '#4e583e', dark: '#262d1c', light: '#74825f' },
+];
+
+// Crea un controlador para alternar el tono del cuero conservando pátina y relieve
+function createToneController(THREE, tracker) {
+  const entries = [];
+  let activeTone = 'original';
+
+  function register(mat, role, origOpts) {
+    entries.push({
+      mat,
+      role,
+      origMap: mat.map || null,
+      origColor: mat.color ? mat.color.clone() : null,
+      origSheenColor: mat.sheenColor ? mat.sheenColor.clone() : null,
+      origOpts,
+      cache: new Map([['original', mat.map || null]]),
+    });
+    return mat;
+  }
+
+  function shiftHex(hex, factor = 0.78) {
+    const c = new THREE.Color(hex);
+    c.multiplyScalar(factor);
+    return '#' + c.getHexString();
+  }
+
+  function setTone(toneId = 'original') {
+    const preset = LEATHER_TONES.find((t) => t.id === toneId) || LEATHER_TONES[0];
+    activeTone = preset.id;
+    for (const entry of entries) {
+      if (preset.id === 'original') {
+        entry.mat.map = entry.origMap;
+        if (entry.origColor) entry.mat.color.copy(entry.origColor);
+        if (entry.origSheenColor && entry.mat.sheenColor) entry.mat.sheenColor.copy(entry.origSheenColor);
+        entry.mat.needsUpdate = true;
+        continue;
+      }
+      let nextMap = entry.cache.get(preset.id);
+      if (!nextMap) {
+        const isSec = entry.role === 'secondary';
+        const { map } = makeLeatherTextures(THREE, tracker, {
+          base: isSec ? shiftHex(preset.base, 0.74) : preset.base,
+          dark: isSec ? shiftHex(preset.dark, 0.74) : preset.dark,
+          light: isSec ? shiftHex(preset.light, 0.78) : preset.light,
+          seed: entry.origOpts.seed ?? 1337,
+          edgeBurnish: entry.origOpts.edgeBurnish ?? false,
+          mottleStrength: entry.origOpts.mottleStrength ?? 0.42,
+          repeat: entry.origOpts.repeat ?? 1,
+          suede: entry.origOpts.suede ?? false,
+        });
+        nextMap = map;
+        entry.cache.set(preset.id, nextMap);
+      }
+      entry.mat.map = nextMap;
+      entry.mat.color.setHex(0xffffff);
+      if (entry.mat.sheenColor) {
+        entry.mat.sheenColor.set(entry.role === 'secondary' ? shiftHex(preset.light, 0.8) : preset.light);
+      }
+      entry.mat.needsUpdate = true;
+    }
+    return activeTone;
+  }
+
+  return { register, setTone, getTone: () => activeTone };
+}
+
 function makeLeatherMat(THREE, tracker, opts = {}) {
   const {
     base = '#6b3820',
@@ -140,11 +215,13 @@ function makeLeatherMat(THREE, tracker, opts = {}) {
     suede = false,
     sheen = suede ? 0.55 : 0.22,
     sheenColor = light,
+    toneCtrl = null,
+    role = 'primary',
   } = opts;
   const { map, bumpMap } = makeLeatherTextures(THREE, tracker, {
     base, dark, light, seed, edgeBurnish, mottleStrength, repeat, suede,
   });
-  return pbrMaterial(THREE, 'leather', {
+  const mat = pbrMaterial(THREE, 'leather', {
     color: 0xffffff,
     map,
     bumpMap,
@@ -156,6 +233,10 @@ function makeLeatherMat(THREE, tracker, opts = {}) {
     sheenColor,
     texture: false,
   });
+  if (toneCtrl) {
+    toneCtrl.register(mat, role, { seed, edgeBurnish, mottleStrength, repeat, suede });
+  }
+  return mat;
 }
 
 function makeWoodMat(THREE, tracker, base = '#422518', grainCol = '#26130a', roughness = 0.62) {
@@ -335,9 +416,10 @@ function buildMaletin(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-maletin';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matPatina = makeLeatherMat(THREE, tracker, {
-    base: '#5a2d17', dark: '#271108', light: '#8c4b26', roughness: 0.42, edgeBurnish: true, seed: 101,
+    base: '#5a2d17', dark: '#271108', light: '#8c4b26', roughness: 0.42, edgeBurnish: true, seed: 101, toneCtrl, role: 'primary',
   });
   const matFrontMap = makeMaletinFrontMap(THREE, tracker);
   const matFront = pbrMaterial(THREE, 'leather', {
@@ -349,8 +431,9 @@ function buildMaletin(THREE) {
     sheenColor: 0xa4623b,
     texture: false,
   });
+  toneCtrl.register(matFront, 'primary', { seed: 101, edgeBurnish: true, mottleStrength: 0.35 });
   const matTrim = makeLeatherMat(THREE, tracker, {
-    base: '#4b2311', dark: '#241007', light: '#71381c', roughness: 0.40, seed: 109,
+    base: '#4b2311', dark: '#241007', light: '#71381c', roughness: 0.40, seed: 109, toneCtrl, role: 'secondary',
   });
   const matGunmetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x2f3136, roughness: 0.26, metalness: 0.9 });
   const matZipper = pbrMaterial(THREE, 'rubber', { color: 0x161618, roughness: 0.72, texture: false });
@@ -440,6 +523,7 @@ function buildMaletin(THREE) {
   addShadow(THREE, root, tracker, 2.8, 1.1);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       compartimientos: 'Cuero bruñido diagonal café oscuro y coñac con detalle crema',
       cierres: 'Cierre frontal negro con tirador de cuero en forma de gota',
@@ -457,38 +541,43 @@ function buildPulseras(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-pulseras';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matMadera = makeWoodMat(THREE, tracker, '#482819', '#231108', 0.58);
   const matTN = makeTNPlaqueMat(THREE, tracker);
   const matNegro = makeLeatherMat(THREE, tracker, {
-    base: '#1f1d1d', dark: '#0d0c0c', light: '#353130', roughness: 0.48, seed: 201,
+    base: '#1f1d1d', dark: '#0d0c0c', light: '#353130', roughness: 0.48, seed: 201, toneCtrl, role: 'secondary',
   });
   const matCognac = makeLeatherMat(THREE, tracker, {
-    base: '#9f4e1c', dark: '#4a210a', light: '#ca7233', roughness: 0.50, seed: 202,
+    base: '#9f4e1c', dark: '#4a210a', light: '#ca7233', roughness: 0.50, seed: 202, toneCtrl, role: 'primary',
   });
   const matCafe = makeLeatherMat(THREE, tracker, {
-    base: '#4e2715', dark: '#241108', light: '#7d4425', roughness: 0.52, seed: 203,
+    base: '#4e2715', dark: '#241108', light: '#7d4425', roughness: 0.52, seed: 203, toneCtrl, role: 'primary',
   });
   const matCromo = pbrMaterial(THREE, 'brushedMetal', { color: 0xd0d4d9, roughness: 0.2, metalness: 0.94 });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29342, roughness: 0.26, metalness: 0.9 });
 
-  // Exhibidor en T de madera con 4 barras horizontales
+  // Exhibidor en T de madera con 4 barras horizontales (poste más delgado para mostrar placas TN)
   const soporte = new THREE.Group();
   const base = new THREE.Mesh(bevelBox(THREE, 1.56, 0.08, 0.72, 0.015, 2), matMadera);
   base.position.set(0, 0.04, 0);
-  const poste = new THREE.Mesh(bevelBox(THREE, 0.12, 2.04, 0.30, 0.012, 2), matMadera);
-  poste.position.set(0, 1.04, 0);
+  const poste = new THREE.Mesh(bevelBox(THREE, 0.12, 2.04, 0.16, 0.012, 2), matMadera);
+  poste.position.set(0, 1.04, -0.02);
   soporte.add(base, poste);
 
   const nivelesY = [0.54, 0.98, 1.42, 1.86];
-  const plaqueGeo = bevelBox(THREE, 0.24, 0.17, 0.025, 0.008, 2);
+  const plaqueGeo = bevelBox(THREE, 0.28, 0.19, 0.036, 0.01, 2);
+  const plaqueFaceGeo = new THREE.PlaneGeometry(0.25, 0.16);
   const barGeo = bevelBox(THREE, 2.28, 0.19, 0.20, 0.015, 2);
+  const matPlacaBase = pbrMaterial(THREE, 'leather', { color: 0x5d2e15, roughness: 0.58, texture: false });
   for (const y of nivelesY) {
     const barra = new THREE.Mesh(barGeo, matMadera);
     barra.position.set(0, y, 0.02);
-    const placa = new THREE.Mesh(plaqueGeo, matTN);
-    placa.position.set(0, y, 0.132);
-    soporte.add(barra, placa);
+    const placa = new THREE.Mesh(plaqueGeo, matPlacaBase);
+    placa.position.set(0, y, 0.135);
+    const cara = new THREE.Mesh(plaqueFaceGeo, matTN);
+    cara.position.set(0, y, 0.156);
+    soporte.add(barra, placa, cara);
   }
   tagPart(soporte, 'soporte');
   root.add(soporte);
@@ -537,6 +626,7 @@ function buildPulseras(THREE) {
   addShadow(THREE, root, tracker, 2.2, 1.2);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       soporte: 'Exhibidor de madera oscura de 4 niveles con placas TN',
       cuero: '24 brazaletes y pulseras en cuero negro, coñac y café',
@@ -555,12 +645,13 @@ function buildAjustador(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-ajustador';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matCuero = makeLeatherMat(THREE, tracker, {
-    base: '#7a3e20', dark: '#3e1c0c', light: '#a95c34', roughness: 0.56, bumpScale: 0.018, seed: 301,
+    base: '#7a3e20', dark: '#3e1c0c', light: '#a95c34', roughness: 0.56, bumpScale: 0.018, seed: 301, toneCtrl, role: 'primary',
   });
   const matCorrea = makeLeatherMat(THREE, tracker, {
-    base: '#612f18', dark: '#2d1409', light: '#8b4a29', roughness: 0.50, bumpScale: 0.015, seed: 302,
+    base: '#612f18', dark: '#2d1409', light: '#8b4a29', roughness: 0.50, bumpScale: 0.015, seed: 302, toneCtrl, role: 'secondary',
   });
   const matGunmetal = pbrMaterial(THREE, 'brushedMetal', { color: 0x3b3d3e, roughness: 0.30, metalness: 0.9 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xdcc5a4, roughness: 0.85, texture: false });
@@ -686,6 +777,7 @@ function buildAjustador(THREE) {
   addShadow(THREE, root, tracker, 2.0, 1.3);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       arnés: 'Arnés ergonómico en cuero graneado caoba con tirantes curvos',
       bolsillos: 'Dos bolsillos verticales con solapa larga y medallones grabados',
@@ -703,12 +795,13 @@ function buildBolsoChocolate(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-bolso';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matChoco = makeLeatherMat(THREE, tracker, {
-    base: '#5a3223', dark: '#2c150d', light: '#854e35', roughness: 0.52, mottleStrength: 0.52, seed: 401,
+    base: '#5a3223', dark: '#2c150d', light: '#854e35', roughness: 0.52, mottleStrength: 0.52, seed: 401, toneCtrl, role: 'primary',
   });
   const matOscuro = makeLeatherMat(THREE, tracker, {
-    base: '#402218', dark: '#1e0e09', light: '#663a28', roughness: 0.56, seed: 402,
+    base: '#402218', dark: '#1e0e09', light: '#663a28', roughness: 0.56, seed: 402, toneCtrl, role: 'secondary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb69c57, roughness: 0.28, metalness: 0.88 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xd9c7ad, roughness: 0.85, texture: false });
@@ -832,6 +925,7 @@ function buildBolsoChocolate(THREE) {
   let flapVal = 0;
   return {
     root,
+    setTone: toneCtrl.setTone,
     setPose(pose = {}) {
       if (typeof pose.flap === 'number') {
         flapVal = Math.max(0, Math.min(1, pose.flap));
@@ -858,22 +952,23 @@ function buildBanano(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-banano';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matCrazy = makeLeatherMat(THREE, tracker, {
-    base: '#7a3c20', dark: '#361709', light: '#b56334', roughness: 0.56, mottleStrength: 0.62, seed: 501,
+    base: '#7a3c20', dark: '#361709', light: '#b56334', roughness: 0.56, mottleStrength: 0.62, seed: 501, toneCtrl, role: 'primary',
   });
   const matCorrea = makeLeatherMat(THREE, tracker, {
-    base: '#5a2d18', dark: '#2c140a', light: '#854929', roughness: 0.54, seed: 502,
+    base: '#5a2d18', dark: '#2c140a', light: '#854929', roughness: 0.54, seed: 502, toneCtrl, role: 'secondary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc29e54, roughness: 0.25, metalness: 0.9 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xdcc4a2, roughness: 0.85, texture: false });
 
-  // Silueta media luna ancha y profunda
+  // Silueta media luna suave y abultada (borde superior redondeado fiel a banano.jpg)
   const shape = new THREE.Shape();
-  shape.moveTo(-1.05, 0.28);
-  shape.quadraticCurveTo(0, 0.42, 1.05, 0.28);
-  shape.quadraticCurveTo(0.84, -0.34, 0, -0.44);
-  shape.quadraticCurveTo(-0.84, -0.34, -1.05, 0.28);
+  shape.moveTo(-1.05, 0.20);
+  shape.quadraticCurveTo(0, 0.56, 1.05, 0.20);
+  shape.quadraticCurveTo(0.84, -0.36, 0, -0.46);
+  shape.quadraticCurveTo(-0.84, -0.36, -1.05, 0.20);
 
   const cuerpo = new THREE.Mesh(
     extrudeProfile(THREE, shape, { depth: 0.46, bevel: 0.085, segments: 4, center: true }),
@@ -946,6 +1041,7 @@ function buildBanano(THREE) {
   addShadow(THREE, root, tracker, 2.7, 1.8);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       compartimientos: 'Cuero crazy-horse cognac moteado en forma media luna',
       cierres: 'Visera curva con cierre superior, tirador largo y etiqueta escudo',
@@ -963,9 +1059,10 @@ function buildCartera(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-cartera';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matRojo = makeLeatherMat(THREE, tracker, {
-    base: '#95352c', dark: '#541914', light: '#bc5747', roughness: 0.50, mottleStrength: 0.45, seed: 601,
+    base: '#95352c', dark: '#541914', light: '#bc5747', roughness: 0.50, mottleStrength: 0.45, seed: 601, toneCtrl, role: 'primary',
   });
   const matFuelle = makeLeatherMat(THREE, tracker, {
     base: '#5c727e', dark: '#35454d', light: '#7b94a2', roughness: 0.80, suede: true, seed: 602,
@@ -973,7 +1070,7 @@ function buildCartera(THREE) {
   const matLace = pbrMaterial(THREE, 'rubber', { color: 0x162b36, roughness: 0.65, texture: false });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xcfaa5d, roughness: 0.24, metalness: 0.92 });
   const matCorrea = makeLeatherMat(THREE, tracker, {
-    base: '#512316', dark: '#291009', light: '#753927', roughness: 0.52, seed: 603,
+    base: '#512316', dark: '#291009', light: '#753927', roughness: 0.52, seed: 603, toneCtrl, role: 'secondary',
   });
 
   // Panel trasero + lengüeta triangular superior con 2 remaches
@@ -1080,6 +1177,7 @@ function buildCartera(THREE) {
   addShadow(THREE, root, tracker, 2.2, 1.4);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       cuerpo: 'Cuero rojo terracota con fuelle lateral gris azulado',
       solapa: 'Solapa en U con trenzado artesanal azul oscuro en los bordes',
@@ -1098,9 +1196,10 @@ function buildMonedero(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-monedero';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matMiel = makeLeatherMat(THREE, tracker, {
-    base: '#ab6839', dark: '#733f1d', light: '#cb8852', roughness: 0.56, mottleStrength: 0.45, seed: 701,
+    base: '#ab6839', dark: '#733f1d', light: '#cb8852', roughness: 0.56, mottleStrength: 0.45, seed: 701, toneCtrl, role: 'primary',
   });
   const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xeed9b0, roughness: 0.88, texture: false });
   const matPewter = pbrMaterial(THREE, 'brushedMetal', { color: 0x5c5b59, roughness: 0.34, metalness: 0.86 });
@@ -1178,6 +1277,7 @@ function buildMonedero(THREE) {
   addShadow(THREE, root, tracker, 2.1, 1.1);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       cuerpo: 'Cuero natural color caramelo con anillas laterales',
       solapa: 'Solapa en U con costura artesanal en X de hilo crema',
@@ -1195,17 +1295,18 @@ function buildBolsito(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-bolsito';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matCamel = makeLeatherMat(THREE, tracker, {
-    base: '#ad7247', dark: '#764827', light: '#cf9265', roughness: 0.48, mottleStrength: 0.30, seed: 801,
+    base: '#ad7247', dark: '#764827', light: '#cf9265', roughness: 0.48, mottleStrength: 0.30, seed: 801, toneCtrl, role: 'primary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb5954f, roughness: 0.28, metalness: 0.9 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xf4ead8, roughness: 0.85, texture: false });
 
-  // Grupo inclinado en diagonal como se usa cruzado en la foto
+  // Grupo inclinado suavemente en diagonal como se usa cruzado en la foto
   const bag = new THREE.Group();
-  bag.rotation.z = 0.62;
-  bag.position.set(0.05, 0.92, 0);
+  bag.rotation.z = 0.44;
+  bag.position.set(0.02, 0.82, 0);
 
   // Silueta asimétrica alargada
   const s = new THREE.Shape();
@@ -1275,6 +1376,7 @@ function buildBolsito(THREE) {
   addShadow(THREE, root, tracker, 2.4, 1.4);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
       compartimientos: 'Cuero natural camel con bolsillo frontal estructurado',
       cierres: 'Dos hebillas paralelas de latón y cierre superior',
@@ -1293,18 +1395,22 @@ function buildCinturon(THREE) {
   const root = new THREE.Group();
   root.name = 'producto-cinturon';
   const tracker = makeTracker();
+  const toneCtrl = createToneController(THREE, tracker);
 
   const matExt = makeLeatherMat(THREE, tracker, {
-    base: '#4a281d', dark: '#21100b', light: '#7a4935', roughness: 0.48, bumpScale: 0.018, seed: 901,
+    base: '#4a281d', dark: '#21100b', light: '#7a4935', roughness: 0.48, bumpScale: 0.018, seed: 901, toneCtrl, role: 'primary',
+  });
+  const matGamuza = makeLeatherMat(THREE, tracker, {
+    base: '#7e5540', dark: '#543525', light: '#a4765d', roughness: 0.88, suede: true, seed: 905,
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc2a252, roughness: 0.24, metalness: 0.92 });
   const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xdec499, roughness: 0.9, texture: false });
 
-  // Cinta enrollada de pie (eje Z) formando una rueda vertical fiel a cinturon.jpg
+  // Cinta enrollada de pie (alta resolución para curvas suaves)
   const espiral = new THREE.Shape();
   const outPts = [];
   const inPts = [];
-  const pasos = 64;
+  const pasos = 96;
   const grosor = 0.052;
   for (let i = 0; i <= pasos; i++) {
     const t = i / pasos;
@@ -1324,6 +1430,29 @@ function buildCinturon(THREE) {
   cinta.position.set(0.08, 0.84, 0);
   tagPart(cinta, 'cinturon');
   root.add(cinta);
+
+  // Reverso interior en gamuza clara con orificios perforados
+  const innerShape = new THREE.Shape();
+  const innerOut = [];
+  const innerIn = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = i / 48;
+    const ang = -Math.PI * 0.55 + t * Math.PI * 1.45;
+    const r = 0.51;
+    innerOut.push([Math.cos(ang) * r, Math.sin(ang) * r]);
+    innerIn.push([Math.cos(ang) * (r - 0.018), Math.sin(ang) * (r - 0.018)]);
+  }
+  innerShape.moveTo(innerOut[0][0], innerOut[0][1]);
+  for (let i = 1; i < innerOut.length; i++) innerShape.lineTo(innerOut[i][0], innerOut[i][1]);
+  for (let i = innerIn.length - 1; i >= 0; i--) innerShape.lineTo(innerIn[i][0], innerIn[i][1]);
+  innerShape.closePath();
+  const gamuza = new THREE.Mesh(
+    extrudeProfile(THREE, innerShape, { depth: 0.39, bevel: 0.004, segments: 1, center: true }),
+    matGamuza
+  );
+  gamuza.position.set(0.08, 0.84, 0);
+  tagPart(gamuza, 'cinturon');
+  root.add(gamuza);
 
   // Extremidad doblada en la parte frontal izquierda con remache + trabilla de latón + hebilla U
   const hebillaGroup = new THREE.Group();
@@ -1373,8 +1502,9 @@ function buildCinturon(THREE) {
   addShadow(THREE, root, tracker, 2.2, 1.5);
   return {
     root,
+    setTone: toneCtrl.setTone,
     partLabels: {
-      cinturon: 'Correa enrollada de pie en cuero café oscuro graneado',
+      cinturon: 'Correa enrollada de pie en cuero café oscuro con interior de gamuza',
       hebilla: 'Hebilla U en latón macizo con trabilla metálica, remache e hilo trenzado',
     },
     dispose: tracker.dispose,

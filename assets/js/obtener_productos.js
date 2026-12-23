@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const tiraGaleria = document.getElementById("galeria-miniaturas");
   const galeriaWrap = document.getElementById("galeria-producto");
   const escena3D = document.getElementById("escena-ficha-3d");
+  const paleta3D = document.getElementById("paleta-colores-3d");
   const btnModo3D = document.getElementById("modo-visor-3d");
   const btnModoFotos = document.getElementById("modo-visor-fotos");
   const btnGiro3D = document.getElementById("ficha-3d-giro");
@@ -42,6 +43,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       btnModoFotos.setAttribute("aria-pressed", String(!modo3DActivo));
     }
     if (escena3D) escena3D.hidden = !modo3DActivo;
+    if (paleta3D) paleta3D.hidden = !modo3DActivo;
     if (galeriaWrap) galeriaWrap.hidden = modo3DActivo;
     if (btnGiro3D) btnGiro3D.hidden = !modo3DActivo;
     if (btnSolapa3D && !modo3DActivo) btnSolapa3D.hidden = true;
