@@ -186,7 +186,7 @@ function abrir(producto) {
     fov: 31,
     exposure: 0.84,
     toneMapping: 'agx',
-    margin: producto.image === 'banano_cruzado' ? 0.88 : 1.04,
+    margin: producto.image === 'carteras' ? 0.90 : producto.image === 'banano_cruzado' ? 0.88 : 1.04,
     autoRotate: spinEnabled,
     initialAz: 0.2,
     initialEl: 0.2,

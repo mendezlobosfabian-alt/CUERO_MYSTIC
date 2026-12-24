@@ -1775,7 +1775,7 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
   const toneCtrl = createToneController(THREE, tracker);
   const configs = {
     banano_cruzado: { photo: 'banano_cruzado.jpg', crop: [0.50, 0.43, 0.15, 0.11], base: '#71391f', dark: '#32170d', light: '#a46035', title: 'banano cruzado de cuero', size: [1.15, 1.72, 0.38] },
-    carteras: { photo: 'carteras.jpg', crop: [0.08, 0.18, 0.16, 0.11], base: '#754026', dark: '#35190f', light: '#a9683d', title: 'colección de carteras de cuero', size: [1.9, 1.25, 0.45] },
+    carteras: { photo: 'carteras.jpg', crop: [0.08, 0.18, 0.16, 0.11], base: '#754026', dark: '#35190f', light: '#a9683d', title: 'colección de carteras de cuero', size: [3.1, 3.8, 0.55] },
     billetera: { photo: 'billetera.jpg', crop: [0.57, 0.50, 0.16, 0.12], base: '#57301e', dark: '#24130d', light: '#895336', title: 'billetera bifold abierta', size: [1.65, 0.92, 0.16] },
     mochila: { photo: 'mochila.jpg', crop: [0.30, 0.53, 0.25, 0.16], fabricCrop: [0.23, 0.20, 0.48, 0.25], base: '#5d3b25', dark: '#2a180e', light: '#805535', title: 'mochila de lona y cuero', size: [1.45, 1.82, 0.62] },
     porta_documento: { photo: 'p_documento.jpg', crop: [0.42, 0.56, 0.18, 0.13], base: '#875033', dark: '#402519', light: '#b87950', title: 'porta documento abierto', size: [1.8, 1.22, 0.18] },
@@ -1993,15 +1993,134 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
     mosqueton.rotation.z = -0.22;
     root.add(mosqueton);
   } else if (productKey === 'carteras') {
-    // Tres siluetas en abanico, representando la colección que aparece en la foto.
-    const purse = (x, y, scale, mat, tilt) => {
-      const g = new THREE.Group(); g.position.set(x, y, 0); g.rotation.z = tilt; g.scale.setScalar(scale); root.add(g);
-      const body = new THREE.Mesh(bevelBox(THREE, 0.65, 0.72, 0.25, 0.12, 4), mat); body.position.z = 0.04; g.add(body);
-      const flap = new THREE.Mesh(bevelBox(THREE, 0.61, 0.30, 0.07, 0.075, 4), cueroSec); flap.position.set(0, 0.19, 0.20); g.add(flap);
-      const clasp = new THREE.Mesh(makeBuckleFrame(THREE, 0.13, 0.14, 0.025, 0.025), metal); clasp.position.set(0, 0.12, 0.25); g.add(clasp);
-      const strap = new THREE.Mesh(tubeArc(THREE, [[-0.23, 0.32, 0.04], [-0.24, 0.75, 0.02], [0.24, 0.75, 0.02], [0.23, 0.32, 0.04]], { radius: 0.035, tubular: 24, radial: 8 }), cueroSec); g.add(strap);
+    // Muestrario mural de doce bolsos y carteras, siguiendo las tres columnas de la fotografía.
+    const madera = makeWoodMat(THREE, tracker, '#554b3e', '#292721', 0.84);
+    const maderaOscura = pbrMaterial(THREE, 'wood', { color: 0x292722, roughness: 0.88, texture: false });
+    for (const x of [-0.96, 0, 0.96]) {
+      const tabla = new THREE.Mesh(bevelBox(THREE, 0.94, 3.76, 0.18, 0.018, 3), madera);
+      tabla.position.set(x, 0, -0.35);
+      root.add(tabla);
+    }
+    for (const x of [-0.48, 0.48]) {
+      const junta = new THREE.Mesh(bevelBox(THREE, 0.024, 3.72, 0.024, 0.006, 2), maderaOscura);
+      junta.position.set(x, 0, -0.245);
+      root.add(junta);
+    }
+    const cueroGastado = makeLeatherMat(THREE, tracker, {
+      base: '#582b1b', dark: '#24130d', light: '#914d2d', roughness: 0.62,
+      edgeBurnish: true, seed: 491, toneCtrl, role: 'primary',
+    });
+    const cueroMiel = makeLeatherMat(THREE, tracker, {
+      base: '#92552e', dark: '#4a2816', light: '#c17d45', roughness: 0.50,
+      edgeBurnish: true, seed: 602, toneCtrl, role: 'primary',
+    });
+    const cueroAzul = makeLeatherMat(THREE, tracker, {
+      base: '#29343a', dark: '#14191c', light: '#53636c', roughness: 0.58,
+      edgeBurnish: true, seed: 713, toneCtrl, role: 'primary',
+    });
+
+    const addLocalBox = (group, w, h, d, r, material, x, y, z, rz = 0) => {
+      const mesh = new THREE.Mesh(bevelBox(THREE, w, h, d, r, 3), material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.z = rz;
+      group.add(mesh);
+      return mesh;
     };
-    purse(-0.64, 0.12, 0.88, cueroSec, 0.14); purse(0.02, 0.05, 1.05, cuero, 0); purse(0.68, 0.14, 0.82, cueroSec, -0.15);
+    const addLocalTube = (group, points, radius, material) => {
+      const mesh = new THREE.Mesh(tubeArc(THREE, points, { radius, tubular: 20, radial: 6 }), material);
+      group.add(mesh);
+      return mesh;
+    };
+    const displayPouch = ({ x, y, w, h, material, accent, style, tilt = 0 }) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, 0);
+      g.rotation.z = tilt;
+      root.add(g);
+
+      const body = new THREE.Mesh(bevelBox(THREE, w, h, 0.24, Math.min(w, h) * 0.10, 5), material);
+      body.position.z = -0.12;
+      g.add(body);
+      const x0 = -w / 2 + 0.055, x1 = w / 2 - 0.055;
+      const y0 = -h / 2 + 0.055, y1 = h / 2 - 0.055;
+      addLocalTube(g, [[x0, y0, 0.012], [x1, y0, 0.012], [x1, y1, 0.012], [x0, y1, 0.012], [x0, y0, 0.012]], 0.0045, hilo);
+
+      if (style !== 'plain' && style !== 'zip') {
+        const flapTop = h * 0.32;
+        const flapBottom = h * 0.025;
+        const flapShape = new THREE.Shape();
+        flapShape.moveTo(-w * 0.42, flapTop);
+        flapShape.lineTo(w * 0.42, flapTop);
+        if (style === 'envelope') {
+          flapShape.lineTo(w * 0.42, h * 0.20);
+          flapShape.lineTo(0, -h * 0.18);
+          flapShape.lineTo(-w * 0.42, h * 0.20);
+        } else {
+          flapShape.lineTo(w * 0.42, flapBottom + 0.07);
+          flapShape.quadraticCurveTo(w * 0.42, flapBottom, w * 0.34, flapBottom);
+          flapShape.lineTo(-w * 0.34, flapBottom);
+          flapShape.quadraticCurveTo(-w * 0.42, flapBottom, -w * 0.42, flapBottom + 0.07);
+        }
+        flapShape.closePath();
+        const flap = new THREE.Mesh(extrudeProfile(THREE, flapShape, { depth: 0.045, bevel: 0.012, segments: 2, center: true }), accent);
+        flap.position.z = 0.025;
+        g.add(flap);
+      }
+
+      if (style === 'strap' || style === 'double' || style === 'long') {
+        const tabH = style === 'long' ? h * 0.56 : h * 0.38;
+        addLocalBox(g, w * 0.15, tabH, 0.035, 0.018, accent, 0, -h * 0.13, 0.075);
+        const frameW = Math.min(0.15, w * 0.22);
+        const frameH = Math.min(0.16, h * 0.20);
+        const clasp = new THREE.Mesh(makeBuckleFrame(THREE, frameW, frameH, 0.02, 0.02), metal);
+        clasp.position.set(0, -h * 0.12, 0.11);
+        g.add(clasp);
+        if (style === 'double') {
+          for (const sx of [-w * 0.24, w * 0.24]) {
+            addLocalBox(g, w * 0.11, h * 0.34, 0.03, 0.012, accent, sx, -h * 0.12, 0.08);
+            const sideClasp = new THREE.Mesh(makeBuckleFrame(THREE, 0.10, 0.12, 0.016, 0.016), metal);
+            sideClasp.position.set(sx, -h * 0.12, 0.115);
+            g.add(sideClasp);
+          }
+        }
+      } else if (style === 'zip') {
+        addLocalTube(g, [[-w * 0.36, h * 0.31, 0.08], [0, h * 0.31, 0.08], [w * 0.36, h * 0.31, 0.08]], 0.012, negro);
+        const pull = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 8, 12), metal);
+        pull.position.set(w * 0.30, h * 0.31, 0.10);
+        g.add(pull);
+      } else if (style === 'snap' || style === 'envelope') {
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), metal);
+        stud.position.set(0, style === 'envelope' ? -h * 0.06 : -h * 0.10, 0.095);
+        g.add(stud);
+      }
+      if (style === 'double') {
+        addLocalTube(g, [[-w * 0.38, h * 0.20, 0.08], [0, h * 0.20, 0.08], [w * 0.38, h * 0.20, 0.08]], 0.006, hilo);
+      }
+      if (style === 'zip') {
+        const sideSeam = new THREE.Mesh(bevelBox(THREE, 0.025, h * 0.30, 0.018, 0.008, 2), cueroSec);
+        sideSeam.position.set(w * 0.43, -h * 0.12, 0.025);
+        g.add(sideSeam);
+      }
+      if (style === 'plain') {
+        addLocalTube(g, [[-w * 0.36, -h * 0.22, 0.035], [-w * 0.12, -h * 0.10, 0.035], [w * 0.12, h * 0.02, 0.035]], 0.006, accent);
+        addLocalTube(g, [[w * 0.18, -h * 0.28, 0.035], [w * 0.31, -h * 0.18, 0.035], [w * 0.37, -h * 0.02, 0.035]], 0.005, cueroSec);
+      }
+    };
+
+    const piezas = [
+      { x: -0.96, y: 1.28, w: 0.76, h: 0.80, material: cuero, accent: cueroSec, style: 'long', tilt: -0.025 },
+      { x: 0, y: 1.28, w: 0.78, h: 0.84, material: cueroSec, accent: cuero, style: 'envelope', tilt: 0.015 },
+      { x: 0.96, y: 1.28, w: 0.74, h: 0.78, material: cueroGastado, accent: cueroSec, style: 'plain', tilt: 0.025 },
+      { x: -0.96, y: 0.38, w: 0.80, h: 0.72, material: cueroSec, accent: cuero, style: 'strap', tilt: 0.012 },
+      { x: 0, y: 0.38, w: 0.80, h: 0.80, material: cuero, accent: cueroSec, style: 'long', tilt: 0 },
+      { x: 0.96, y: 0.38, w: 0.78, h: 0.82, material: cueroMiel, accent: cueroSec, style: 'snap', tilt: -0.018 },
+      { x: -0.96, y: -0.52, w: 0.78, h: 0.82, material: cuero, accent: cueroSec, style: 'long', tilt: -0.012 },
+      { x: 0, y: -0.52, w: 0.82, h: 0.72, material: cueroSec, accent: cuero, style: 'zip', tilt: 0.012 },
+      { x: 0.96, y: -0.52, w: 0.76, h: 0.80, material: cuero, accent: cueroSec, style: 'strap', tilt: 0.018 },
+      { x: -0.96, y: -1.42, w: 0.78, h: 0.74, material: cueroMiel, accent: cueroSec, style: 'envelope', tilt: 0.012 },
+      { x: 0, y: -1.42, w: 0.74, h: 0.82, material: cueroSec, accent: cuero, style: 'double', tilt: -0.015 },
+      { x: 0.96, y: -1.42, w: 0.80, h: 0.78, material: cueroAzul, accent: cueroSec, style: 'snap', tilt: 0.02 },
+    ];
+    piezas.forEach(displayPouch);
   } else if (productKey === 'billetera') {
     // Bifold desplegada con lomo, tarjeteros escalonados y bolsillo lateral.
     box(0.78, 0.80, 0.12, 0.07, cuero, -0.39, 0.65, 0, 0, 0, -0.05);
@@ -2086,8 +2205,11 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
   }
 
   if (productKey === 'banano_cruzado') root.scale.x = 1.20;
-  // La lona usa grano procedural: los cierres y etiquetas de la foto no se repiten por el UV.
-  addShadow(THREE, root, tracker, cfg.size[0] * 1.6, cfg.size[1] * 0.75);
+  // La colección es un panel vertical; no necesita sombra de suelo, que reduciría el encuadre.
+  if (productKey !== 'carteras') {
+    // La lona usa grano procedural: los cierres y etiquetas de la foto no se repiten por el UV.
+    addShadow(THREE, root, tracker, cfg.size[0] * 1.6, cfg.size[1] * 0.75);
+  }
   return { root, setTone: toneCtrl.setTone, partLabels: { producto: cfg.title }, dispose: tracker.dispose };
 }
 
