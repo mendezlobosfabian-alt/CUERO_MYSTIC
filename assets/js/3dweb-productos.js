@@ -833,9 +833,6 @@ function buildAjustador(THREE, opts = {}) {
   const matCuero = makeLeatherMat(THREE, tracker, {
     base: '#6e3218', dark: '#311207', light: '#a6522a', roughness: 0.54, bumpScale: 0.022, mottleStrength: 0.46, seed: 301, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCuero, 'assets/img-products/ajustador.jpg', [0.42, 0.46, 0.22, 0.16], {
-    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#6e3218', onReady, toneCtrl, role: 'primary',
-  });
   const matCorrea = makeLeatherMat(THREE, tracker, {
     base: '#542410', dark: '#240e05', light: '#813d1e', roughness: 0.48, bumpScale: 0.018, mottleStrength: 0.38, seed: 302, toneCtrl, role: 'secondary',
   });
@@ -986,9 +983,6 @@ function buildBolsoChocolate(THREE, opts = {}) {
 
   const matChoco = makeLeatherMat(THREE, tracker, {
     base: '#4a281c', dark: '#1f0e08', light: '#78432d', roughness: 0.50, mottleStrength: 0.54, seed: 401, toneCtrl, role: 'primary',
-  });
-  applyPhotoLeatherPatch(THREE, tracker, matChoco, 'assets/img-products/bolso.jpg', [0.32, 0.24, 0.34, 0.23], {
-    tile: true, repeat: 1.1, bumpScale: 0.014, baseColor: '#4a281c', onReady, toneCtrl, role: 'primary',
   });
   const matOscuro = makeLeatherMat(THREE, tracker, {
     base: '#361b12', dark: '#170a06', light: '#5c3222', roughness: 0.52, mottleStrength: 0.42, seed: 402, toneCtrl, role: 'secondary',
@@ -1148,9 +1142,6 @@ function buildBanano(THREE, opts = {}) {
   const matCrazy = makeLeatherMat(THREE, tracker, {
     base: '#6f3318', dark: '#2b1106', light: '#b0592b', roughness: 0.54, mottleStrength: 0.64, seed: 501, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCrazy, 'assets/img-products/banano.jpg', [0.42, 0.54, 0.28, 0.20], {
-    tile: true, repeat: 1.1, bumpScale: 0.014, baseColor: '#6f3318', onReady, toneCtrl, role: 'primary',
-  });
   const matCorrea = makeLeatherMat(THREE, tracker, {
     base: '#512512', dark: '#240f07', light: '#7c3f22', roughness: 0.52, mottleStrength: 0.42, seed: 502, toneCtrl, role: 'secondary',
   });
@@ -1257,13 +1248,10 @@ function buildCartera(THREE, opts = {}) {
   const toneCtrl = createToneController(THREE, tracker);
 
   const matRojo = makeLeatherMat(THREE, tracker, {
-    base: '#8d2e25', dark: '#47120e', light: '#b84a3d', roughness: 0.50, mottleStrength: 0.46, seed: 601, toneCtrl, role: 'primary',
-  });
-  applyPhotoLeatherPatch(THREE, tracker, matRojo, 'assets/img-products/cartera.jpg', [0.31, 0.32, 0.32, 0.28], {
-    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#8d2e25', onReady, toneCtrl, role: 'primary',
+    base: '#70251d', dark: '#35100b', light: '#a64032', roughness: 0.50, mottleStrength: 0.38, seed: 601, toneCtrl, role: 'primary',
   });
   const matFuelle = makeLeatherMat(THREE, tracker, {
-    base: '#566b77', dark: '#314048', light: '#768f9c', roughness: 0.80, suede: true, seed: 602,
+    base: '#566b77', dark: '#314048', light: '#768f9c', roughness: 0.80, suede: true, seed: 602, toneCtrl, role: 'secondary',
   });
   const matLace = pbrMaterial(THREE, 'rubber', { color: 0x162b36, roughness: 0.65, texture: false });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xcfaa5d, roughness: 0.24, metalness: 0.92 });
@@ -1274,10 +1262,12 @@ function buildCartera(THREE, opts = {}) {
   // Panel trasero + lengüeta triangular superior con 2 remaches
   const cuerpo = new THREE.Group();
   const bodyShape = new THREE.Shape();
-  bodyShape.moveTo(-0.74, -0.78);
-  bodyShape.quadraticCurveTo(0, -0.94, 0.74, -0.78);
-  bodyShape.lineTo(0.56, 0.68);
-  bodyShape.lineTo(-0.56, 0.68);
+  bodyShape.moveTo(-0.70, -0.78);
+  bodyShape.quadraticCurveTo(0, -0.94, 0.70, -0.78);
+  bodyShape.lineTo(0.55, 0.50);
+  bodyShape.quadraticCurveTo(0.55, 0.70, 0.38, 0.72);
+  bodyShape.lineTo(-0.38, 0.72);
+  bodyShape.quadraticCurveTo(-0.55, 0.70, -0.55, 0.50);
   bodyShape.closePath();
 
   const backMesh = new THREE.Mesh(
@@ -1299,12 +1289,13 @@ function buildCartera(THREE, opts = {}) {
   fuelle.position.set(0, 0.86, 0);
   fuelle.scale.set(0.95, 0.98, 1);
 
-  // Lengüeta triangular superior trasera
+  // Remate trasero redondeado que asoma sobre la solapa frontal.
   const tabShape = new THREE.Shape();
   tabShape.moveTo(-0.42, 0);
   tabShape.lineTo(0.42, 0);
-  tabShape.quadraticCurveTo(0.18, 0.36, 0, 0.48);
-  tabShape.quadraticCurveTo(-0.18, 0.36, -0.42, 0);
+  tabShape.quadraticCurveTo(0.44, 0.32, 0.22, 0.40);
+  tabShape.quadraticCurveTo(0, 0.48, -0.22, 0.40);
+  tabShape.quadraticCurveTo(-0.44, 0.32, -0.42, 0);
   const topTab = new THREE.Mesh(
     extrudeProfile(THREE, tabShape, { depth: 0.07, bevel: 0.016, segments: 2, center: true }),
     matRojo
@@ -1358,6 +1349,8 @@ function buildCartera(THREE, opts = {}) {
     [0, 1.05, 0.39, Math.PI / 2, 0, 0],
     [0, 1.78, -0.21, Math.PI / 2, 0, 0],
     [0, 1.66, -0.21, Math.PI / 2, 0, 0],
+    [-0.22, 1.82, -0.21, Math.PI / 2, 0, 0],
+    [0.22, 1.82, -0.21, Math.PI / 2, 0, 0],
   ]));
   tagPart(broche, 'broche');
   root.add(broche);
@@ -1399,9 +1392,6 @@ function buildMonedero(THREE, opts = {}) {
 
   const matMiel = makeLeatherMat(THREE, tracker, {
     base: '#a05e2e', dark: '#623315', light: '#c98048', roughness: 0.54, mottleStrength: 0.45, seed: 701, toneCtrl, role: 'primary',
-  });
-  applyPhotoLeatherPatch(THREE, tracker, matMiel, 'assets/img-products/monedero.jpg', [0.23, 0.22, 0.28, 0.18], {
-    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#a05e2e', onReady, toneCtrl, role: 'primary',
   });
   const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xeed9b0, roughness: 0.88, texture: false });
   const matPewter = pbrMaterial(THREE, 'brushedMetal', { color: 0x5c5b59, roughness: 0.34, metalness: 0.86 });
@@ -1501,13 +1491,14 @@ function buildBolsito(THREE, opts = {}) {
   const toneCtrl = createToneController(THREE, tracker);
 
   const matCamel = makeLeatherMat(THREE, tracker, {
-    base: '#a96e43', dark: '#6f4324', light: '#cd9063', roughness: 0.48, mottleStrength: 0.30, seed: 801, toneCtrl, role: 'primary',
+    base: '#89512f', dark: '#4d2b18', light: '#b2764b', roughness: 0.48, mottleStrength: 0.30, seed: 801, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matCamel, 'assets/img-products/bolsito.jpg', [0.42, 0.56, 0.22, 0.13], {
-    tile: true, repeat: 1.1, bumpScale: 0.012, baseColor: '#a96e43', onReady, toneCtrl, role: 'primary',
+  const matCamelSec = makeLeatherMat(THREE, tracker, {
+    base: '#704024', dark: '#3c2113', light: '#9e6339', roughness: 0.52, mottleStrength: 0.28, seed: 802, toneCtrl, role: 'secondary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xb5954f, roughness: 0.28, metalness: 0.9 });
   const matCostura = pbrMaterial(THREE, 'fabric', { color: 0xf4ead8, roughness: 0.85, texture: false });
+  const matZipper = pbrMaterial(THREE, 'rubber', { color: 0x211a16, roughness: 0.68, texture: false });
 
   // Grupo inclinado suavemente en diagonal como se usa cruzado en la foto
   const bag = new THREE.Group();
@@ -1531,7 +1522,7 @@ function buildBolsito(THREE, opts = {}) {
   bag.add(cuerpo);
 
   // Bolsillo frontal grande rectangular con solapa redondeada
-  const bolsillo = new THREE.Mesh(bevelBox(THREE, 1.18, 0.56, 0.18, 0.05, 3), matCamel);
+  const bolsillo = new THREE.Mesh(bevelBox(THREE, 1.18, 0.56, 0.18, 0.05, 3), matCamelSec);
   bolsillo.position.set(-0.24, -0.06, 0.26);
   const solapa = new THREE.Mesh(bevelBox(THREE, 1.22, 0.32, 0.045, 0.02, 2), matCamel);
   solapa.position.set(-0.24, 0.08, 0.36);
@@ -1542,14 +1533,14 @@ function buildBolsito(THREE, opts = {}) {
   const hebGeo = makeBuckleFrame(THREE, 0.16, 0.17, 0.026, 0.024);
   const remGeo = latheProfile(THREE, [[0.001, 0.02], [0.024, 0.015], [0.026, 0], [0.001, 0]], { segments: 12 });
   for (const sx of [-0.56, 0.08]) {
-    const correaB = new THREE.Mesh(bevelBox(THREE, 0.11, 0.42, 0.03, 0.01, 2), matCamel);
+    const correaB = new THREE.Mesh(bevelBox(THREE, 0.11, 0.42, 0.03, 0.01, 2), matCamelSec);
     correaB.position.set(sx, -0.10, 0.375);
     const heb = new THREE.Mesh(hebGeo, matLaton);
     heb.position.set(sx, -0.14, 0.39);
     cierres.add(correaB, heb);
   }
   // Cierre superior principal
-  const zip = new THREE.Mesh(bevelBox(THREE, 1.16, 0.038, 0.035, 0.01, 2), matLaton);
+  const zip = new THREE.Mesh(bevelBox(THREE, 1.16, 0.038, 0.035, 0.01, 2), matZipper);
   zip.position.set(-0.18, 0.33, 0.18);
   cierres.add(zip);
   tagPart(cierres, 'cierres');
@@ -1562,9 +1553,23 @@ function buildBolsito(THREE, opts = {}) {
   parche.position.set(0.95, 0.12, 0.20);
   const aro = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.014, 10, 20), matLaton);
   aro.position.set(1.10, 0.16, 0.12);
-  const correa = new THREE.Mesh(bevelBox(THREE, 0.72, 0.16, 0.04, 0.012, 2), matCamel);
-  correa.position.set(1.48, 0.20, 0.10);
-  correaGroup.add(parche, aro, correa, instanceTransforms(THREE, remGeo, matLaton, [
+  // La foto muestra una bandolera ancha que sale en diagonal desde el hombro;
+  // se modela como tira plana para que no parezca el asa redonda de una cartera.
+  const hombro = new THREE.Mesh(bevelBox(THREE, 1.72, 0.17, 0.055, 0.035, 3), matCamelSec);
+  hombro.position.set(1.45, 0.91, 0.16);
+  hombro.rotation.z = 0.62;
+  const costuraCorreaGeo = bevelBox(THREE, 0.026, 0.012, 0.01, 0.003, 1);
+  const costurasCorrea = [];
+  for (let i = 0; i < 14; i++) {
+    const t = -0.68 + i * 0.105;
+    for (const side of [-1, 1]) {
+      const x = 1.45 + t * Math.cos(0.62) - side * 0.07 * Math.sin(0.62);
+      const y = 0.91 + t * Math.sin(0.62) + side * 0.07 * Math.cos(0.62);
+      costurasCorrea.push([x, y, 0.197, 0, 0, 0.62]);
+    }
+  }
+  const puntadasCorrea = instanceTransforms(THREE, costuraCorreaGeo, matCostura, costurasCorrea);
+  correaGroup.add(parche, aro, hombro, puntadasCorrea, instanceTransforms(THREE, remGeo, matLaton, [
     [0.86, 0.16, 0.22, Math.PI / 2, 0, 0],
     [0.86, 0.04, 0.22, Math.PI / 2, 0, 0],
     [1.22, 0.18, 0.13, Math.PI / 2, 0, 0],
@@ -1607,11 +1612,8 @@ function buildCinturon(THREE, opts = {}) {
   const matExt = makeLeatherMat(THREE, tracker, {
     base: '#3d2117', dark: '#180b07', light: '#6b3f2c', roughness: 0.48, bumpScale: 0.02, seed: 901, toneCtrl, role: 'primary',
   });
-  applyPhotoLeatherPatch(THREE, tracker, matExt, 'assets/img-products/cinturon.jpg', [0.31, 0.18, 0.30, 0.18], {
-    tile: true, repeat: 1.1, bumpScale: 0.016, baseColor: '#3d2117', onReady, toneCtrl, role: 'primary',
-  });
   const matGamuza = makeLeatherMat(THREE, tracker, {
-    base: '#744d38', dark: '#4d3020', light: '#9c6e55', roughness: 0.88, suede: true, seed: 905,
+    base: '#744d38', dark: '#4d3020', light: '#9c6e55', roughness: 0.88, suede: true, seed: 905, toneCtrl, role: 'secondary',
   });
   const matLaton = pbrMaterial(THREE, 'brushedMetal', { color: 0xc2a252, roughness: 0.24, metalness: 0.92 });
   const matHilo = pbrMaterial(THREE, 'fabric', { color: 0xdec499, roughness: 0.9, texture: false });
@@ -1729,10 +1731,10 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
   const tracker = makeTracker();
   const toneCtrl = createToneController(THREE, tracker);
   const configs = {
-    banano_cruzado: { photo: 'banano_cruzado.jpg', crop: [0.50, 0.43, 0.15, 0.11], base: '#8b4526', dark: '#3b1b10', light: '#bd7044', title: 'banano cruzado de cuero', size: [1.15, 1.72, 0.38] },
+    banano_cruzado: { photo: 'banano_cruzado.jpg', crop: [0.50, 0.43, 0.15, 0.11], base: '#71391f', dark: '#32170d', light: '#a46035', title: 'banano cruzado de cuero', size: [1.15, 1.72, 0.38] },
     carteras: { photo: 'carteras.jpg', crop: [0.08, 0.18, 0.16, 0.11], base: '#754026', dark: '#35190f', light: '#a9683d', title: 'colección de carteras de cuero', size: [1.9, 1.25, 0.45] },
     billetera: { photo: 'billetera.jpg', crop: [0.57, 0.50, 0.16, 0.12], base: '#57301e', dark: '#24130d', light: '#895336', title: 'billetera bifold abierta', size: [1.65, 0.92, 0.16] },
-    mochila: { photo: 'mochila.jpg', crop: [0.30, 0.53, 0.25, 0.16], fabricCrop: [0.23, 0.20, 0.48, 0.25], base: '#805533', dark: '#432b1b', light: '#b18458', title: 'mochila de lona y cuero', size: [1.45, 1.82, 0.62] },
+    mochila: { photo: 'mochila.jpg', crop: [0.30, 0.53, 0.25, 0.16], fabricCrop: [0.23, 0.20, 0.48, 0.25], base: '#5d3b25', dark: '#2a180e', light: '#805535', title: 'mochila de lona y cuero', size: [1.45, 1.82, 0.62] },
     porta_documento: { photo: 'p_documento.jpg', crop: [0.42, 0.56, 0.18, 0.13], base: '#875033', dark: '#402519', light: '#b87950', title: 'porta documento abierto', size: [1.8, 1.22, 0.18] },
     pulsera: { photo: null, crop: null, base: '#71391f', dark: '#32180e', light: '#a75f3b', title: 'pulsera ancha de cuero', size: [1.35, 0.72, 0.34] },
   };
@@ -1775,8 +1777,14 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
       const slider = new THREE.Mesh(makeBuckleFrame(THREE, 0.09, 0.12, 0.018, 0.018), metal);
       slider.position.set(x + 0.02, y, 0.30); root.add(slider);
     }
-    // Correa textil ancha en arco, con uniones metálicas a ambos lados.
-    tube([[-0.40, 1.12, -0.13], [-0.62, 1.55, -0.18], [-0.54, 2.12, -0.20], [0.45, 2.12, -0.20], [0.62, 1.46, -0.16]], 0.075, cueroSec);
+    // Bandolera continua y anclada al frente del bolso para que no quede flotando detrás.
+    tube([[-0.10, 1.48, 0.20], [-0.16, 1.91, -0.08], [-0.08, 2.23, -0.18], [0.25, 2.14, -0.20], [0.45, 1.75, -0.12], [0.50, 1.14, 0.02], [0.46, 0.82, 0.20]], 0.082, cueroSec);
+    box(0.17, 0.30, 0.06, 0.035, cuero, -0.10, 1.48, 0.215, 0, 0, -0.08);
+    box(0.18, 0.31, 0.06, 0.035, cuero, 0.47, 0.91, 0.215, 0, 0, 0.10);
+    for (const [x, y, z] of [[-0.10, 1.51, 0.25], [0.47, 0.93, 0.25]]) {
+      const anilla = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 10, 18), metal);
+      anilla.position.set(x, y, z); root.add(anilla);
+    }
   } else if (productKey === 'carteras') {
     // Tres siluetas en abanico, representando la colección que aparece en la foto.
     const purse = (x, y, scale, mat, tilt) => {
@@ -1799,11 +1807,11 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
     tube([[-0.72, 0.25, 0.14], [-0.18, 0.25, 0.14], [0.34, 0.25, 0.14], [0.73, 0.25, 0.14]], 0.012, hilo);
   } else if (productKey === 'mochila') {
     // Mochila redondeada de lona con paneles de cuero, dos bolsillos y hebillas.
-    lona = makeLeatherMat(THREE, tracker, { base: '#805533', dark: '#432b1b', light: '#b18458', roughness: 0.78, suede: true, seed: 129, toneCtrl, role: 'primary' });
-    box(1.08, 1.52, 0.48, 0.14, lona, 0, 0.92, -0.02);
-    box(0.88, 0.56, 0.15, 0.10, lona, 0, 0.48, 0.29);
-    box(0.78, 0.46, 0.14, 0.10, lona, 0, 1.13, 0.30);
-    box(0.76, 0.32, 0.12, 0.11, cuero, 0, 1.60, 0.18);
+    lona = makeLeatherMat(THREE, tracker, { base: '#5d3b25', dark: '#2a180e', light: '#805535', roughness: 0.78, suede: true, seed: 129, toneCtrl, role: 'primary' });
+    box(1.08, 1.52, 0.48, 0.16, lona, 0, 0.92, -0.02);
+    box(0.98, 0.66, 0.17, 0.10, lona, 0, 0.54, 0.29);
+    box(0.78, 0.43, 0.15, 0.10, lona, 0, 1.18, 0.30);
+    box(0.82, 0.34, 0.14, 0.11, cuero, 0, 1.58, 0.18);
     // Paneles de cuero y herrajes del bolsillo inferior, como en la foto frontal.
     box(0.34, 0.58, 0.055, 0.05, cueroSec, -0.31, 0.46, 0.39);
     box(0.34, 0.58, 0.055, 0.05, cueroSec, 0.31, 0.46, 0.39);
@@ -1811,46 +1819,67 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
       box(0.11, 0.56, 0.055, 0.04, cueroSec, x, 0.96, 0.40, 0, 0, x * 0.13);
       const b = new THREE.Mesh(makeBuckleFrame(THREE, 0.15, 0.20, 0.03, 0.035), metal); b.position.set(x, 0.55, 0.40); root.add(b);
     }
+    // Lengüeta con broche bajo la solapa y bolsillo lateral con fuelle.
+    box(0.14, 0.28, 0.05, 0.025, cueroSec, 0, 1.49, 0.275);
+    const brocheSuperior = new THREE.Mesh(makeBuckleFrame(THREE, 0.16, 0.15, 0.028, 0.028), metal);
+    brocheSuperior.position.set(0, 1.48, 0.31); root.add(brocheSuperior);
+    box(0.20, 0.44, 0.26, 0.08, lona, -0.52, 0.58, 0.04);
+    tube([[-0.42, 0.83, 0.39], [0, 0.83, 0.40], [0.42, 0.83, 0.39]], 0.014, negro);
     tube([[-0.48, 1.55, -0.16], [-0.58, 1.05, -0.25], [-0.45, 0.42, -0.20]], 0.065, cueroSec);
     tube([[0.48, 1.55, -0.16], [0.58, 1.05, -0.25], [0.45, 0.42, -0.20]], 0.065, cueroSec);
     tube([[-0.25, 1.79, 0], [-0.25, 2.02, 0], [0.25, 2.02, 0], [0.25, 1.79, 0]], 0.045, cueroSec);
   } else if (productKey === 'porta_documento') {
     // Organizador abierto con dos alas, bolsillos inclinados y ranuras de tarjetas.
-    box(0.84, 0.94, 0.11, 0.06, cuero, -0.47, 0.63, 0.01, 0, 0, -0.10);
-    box(0.84, 0.94, 0.11, 0.06, cuero, 0.47, 0.63, 0.01, 0, 0, 0.10);
+    box(0.84, 0.94, 0.11, 0.06, cuero, -0.47, 0.63, 0.01, 0, 0.56, -0.10);
+    box(0.84, 0.94, 0.11, 0.06, cuero, 0.47, 0.63, 0.01, 0, -0.56, 0.10);
     box(0.12, 0.96, 0.17, 0.05, cueroSec, 0, 0.63, 0.02);
     for (let i = 0; i < 4; i++) {
-      box(0.65, 0.13, 0.045, 0.028, cueroSec, -0.42, 0.28 + i * 0.16, 0.10, 0, 0, -0.035);
-      box(0.65, 0.13, 0.045, 0.028, cueroSec, 0.42, 0.28 + i * 0.16, 0.10, 0, 0, 0.035);
+      box(0.65, 0.13, 0.055, 0.028, cueroSec, -0.42, 0.28 + i * 0.16, 0.20, 0, 0.56, -0.035);
+      box(0.65, 0.13, 0.055, 0.028, cueroSec, 0.42, 0.28 + i * 0.16, 0.20, 0, -0.56, 0.035);
     }
-    box(0.68, 0.27, 0.055, 0.045, cueroSec, 0.42, 1.13, 0.10);
-    box(0.68, 0.27, 0.055, 0.045, cueroSec, -0.42, 1.13, 0.10);
+    box(0.62, 0.10, 0.05, 0.025, cueroSec, 0.42, 1.08, 0.18, 0, -0.56);
+    box(0.62, 0.10, 0.05, 0.025, cueroSec, -0.42, 1.08, 0.18, 0, 0.56);
     const papel = pbrMaterial(THREE, 'fabric', { color: 0xd9c7a6, roughness: 0.94, texture: false });
     const tarjetaOscura = pbrMaterial(THREE, 'rubber', { color: 0x26272a, roughness: 0.72, texture: false });
-    box(0.40, 0.11, 0.025, 0.012, papel, -0.42, 0.50, 0.14);
-    box(0.39, 0.11, 0.025, 0.012, tarjetaOscura, 0.42, 0.48, 0.14);
+    box(0.40, 0.11, 0.025, 0.012, papel, -0.42, 0.50, 0.27, 0, 0.56);
+    box(0.39, 0.11, 0.025, 0.012, tarjetaOscura, 0.42, 0.48, 0.27, 0, -0.56);
   } else if (productKey === 'pulsera') {
-    // Brazalete ancho abierto en forma de muñequera, con remaches y cierre.
-    const band = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.20, 16, 64), cuero);
-    band.scale.set(1.0, 0.78, 1.0); band.rotation.x = 0.12; root.add(band);
-    for (const x of [-0.48, -0.24, 0, 0.24, 0.48]) {
-      const y = -Math.sqrt(Math.max(0.04, 0.66 * 0.66 - x * x)) * 0.78;
-      const slot = new THREE.Mesh(bevelBox(THREE, 0.12, 0.19, 0.03, 0.045, 4), negro);
-      slot.position.set(x, y, 0.18); root.add(slot);
-      const stud = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), metal); stud.position.set(x, y - 0.02, 0.22); root.add(stud);
+    // Brazalete ancho tipo cuff: aro elíptico hueco, ribetes, ranuras y remaches.
+    const radio = 0.67;
+    const alto = 0.43;
+    const exterior = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio, alto, 72, 1, true), cuero);
+    exterior.scale.set(1, 1, 0.82);
+    root.add(exterior);
+    const interior = new THREE.Mesh(new THREE.CylinderGeometry(radio - 0.055, radio - 0.055, alto * 0.94, 72, 1, true), cueroSec);
+    interior.scale.set(1, 1, 0.82);
+    root.add(interior);
+    for (const y of [-alto / 2 + 0.018, alto / 2 - 0.018]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radio - 0.018, 0.026, 10, 72), cueroSec);
+      rim.rotation.x = Math.PI / 2;
+      rim.scale.set(1, 0.82, 1);
+      rim.position.y = y;
+      root.add(rim);
     }
-    box(0.28, 0.11, 0.05, 0.025, cueroSec, 0, -0.48, 0.12);
-    const clasp = new THREE.Mesh(makeBuckleFrame(THREE, 0.14, 0.16, 0.025, 0.03), metal);
-    clasp.position.set(0, -0.55, 0.19); root.add(clasp);
+    for (const angle of [-0.70, -0.25, 0.25, 0.70]) {
+      const x = Math.sin(angle) * (radio + 0.006);
+      const z = Math.cos(angle) * (radio * 0.82 + 0.006);
+      const frame = new THREE.Mesh(bevelBox(THREE, 0.17, 0.26, 0.026, 0.065, 5), cueroSec);
+      frame.position.set(x, 0, z); frame.rotation.y = angle; root.add(frame);
+      const opening = new THREE.Mesh(bevelBox(THREE, 0.105, 0.19, 0.012, 0.044, 5), negro);
+      opening.position.set(x, 0, z + 0.018); opening.rotation.y = angle; root.add(opening);
+      for (const y of [-0.13, 0.13]) {
+        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.025, 14, 10), metal);
+        rivet.position.set(x, y, z + 0.035); root.add(rivet);
+      }
+    }
+    const cierre = new THREE.Mesh(bevelBox(THREE, 0.22, 0.12, 0.035, 0.025, 3), cueroSec);
+    cierre.position.set(0.31, 0, -0.51); root.add(cierre);
+    const clasp = new THREE.Mesh(makeBuckleFrame(THREE, 0.17, 0.15, 0.028, 0.03), metal);
+    clasp.position.set(0.31, 0, -0.54); clasp.rotation.y = 0.55; root.add(clasp);
   }
 
-  if (cfg.photo && cfg.crop) applyPhotoLeatherPatch(THREE, tracker, cuero, `assets/img-products/${cfg.photo}`, cfg.crop, {
-    tile: true, repeat: 1, bumpScale: 0.012, baseColor: cfg.base, onReady, toneCtrl, role: 'primary',
-  });
   // La lona usa grano procedural: los cierres y etiquetas de la foto no se repiten por el UV.
   addShadow(THREE, root, tracker, cfg.size[0] * 1.6, cfg.size[1] * 0.75);
-  const audit = auditScene(root, { minMaterials: 3 });
-  if (!audit.ok) console.warn(`Auditoría 3D (${productKey}):`, audit.issues);
   return { root, setTone: toneCtrl.setTone, partLabels: { producto: cfg.title }, dispose: tracker.dispose };
 }
 
@@ -1869,10 +1898,14 @@ const BUILDERS = {
   billetera: (THREE, opts) => buildRecentProduct(THREE, 'billetera', opts),
   mochila: (THREE, opts) => buildRecentProduct(THREE, 'mochila', opts),
   porta_documento: (THREE, opts) => buildRecentProduct(THREE, 'porta_documento', opts),
+  p_documento: (THREE, opts) => buildRecentProduct(THREE, 'porta_documento', opts),
   pulsera: (THREE, opts) => buildRecentProduct(THREE, 'pulsera', opts),
 };
 
 export function createProductModel3D(THREE, productKey, opts = {}) {
   const builder = BUILDERS[productKey] || buildBolsoChocolate;
-  return builder(THREE, opts);
+  const model = builder(THREE, opts);
+  const audit = auditScene(model.root, { minMaterials: 3 });
+  if (!audit.ok) console.warn(`Auditoría 3D (${productKey}):`, audit.issues);
+  return model;
 }
