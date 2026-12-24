@@ -1776,7 +1776,7 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
   const configs = {
     banano_cruzado: { photo: 'banano_cruzado.jpg', crop: [0.50, 0.43, 0.15, 0.11], base: '#71391f', dark: '#32170d', light: '#a46035', title: 'banano cruzado de cuero', size: [1.15, 1.72, 0.38] },
     carteras: { photo: 'carteras.jpg', crop: [0.08, 0.18, 0.16, 0.11], base: '#754026', dark: '#35190f', light: '#a9683d', title: 'colección de carteras de cuero', size: [3.1, 3.8, 0.55] },
-    billetera: { photo: 'billetera.jpg', crop: [0.57, 0.50, 0.16, 0.12], base: '#57301e', dark: '#24130d', light: '#895336', title: 'billetera bifold abierta', size: [1.65, 0.92, 0.16] },
+    billetera: { photo: 'billetera.jpg', crop: [0.57, 0.50, 0.16, 0.12], base: '#57301e', dark: '#24130d', light: '#895336', title: 'billetera bifold abierta', size: [1.95, 1.10, 0.34] },
     mochila: { photo: 'mochila.jpg', crop: [0.30, 0.53, 0.25, 0.16], fabricCrop: [0.23, 0.20, 0.48, 0.25], base: '#5d3b25', dark: '#2a180e', light: '#805535', title: 'mochila de lona y cuero', size: [1.45, 1.82, 0.62] },
     porta_documento: { photo: 'p_documento.jpg', crop: [0.42, 0.56, 0.18, 0.13], base: '#875033', dark: '#402519', light: '#b87950', title: 'porta documento abierto', size: [1.8, 1.22, 0.18] },
     pulsera: { photo: null, crop: null, base: '#71391f', dark: '#32180e', light: '#a75f3b', title: 'pulsera ancha de cuero', size: [1.35, 0.72, 0.34] },
@@ -2122,15 +2122,97 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
     ];
     piezas.forEach(displayPouch);
   } else if (productKey === 'billetera') {
-    // Bifold desplegada con lomo, tarjeteros escalonados y bolsillo lateral.
-    box(0.78, 0.80, 0.12, 0.07, cuero, -0.39, 0.65, 0, 0, 0, -0.05);
-    box(0.78, 0.80, 0.12, 0.07, cuero, 0.39, 0.65, -0.02, 0, 0, 0.05);
-    box(0.12, 0.81, 0.18, 0.05, cueroSec, 0, 0.65, 0.01);
-    for (let i = 0; i < 4; i++) {
-      box(0.56, 0.16, 0.045, 0.035, cueroSec, -0.43, 0.39 + i * 0.14, 0.09, 0, 0, -0.025);
-      box(0.48, 0.13, 0.04, 0.025, cueroSec, 0.39, 0.42 + i * 0.14, 0.09, 0, 0, 0.025);
-    }
-    tube([[-0.72, 0.25, 0.14], [-0.18, 0.25, 0.14], [0.34, 0.25, 0.14], [0.73, 0.25, 0.14]], 0.012, hilo);
+    // Billetera abierta con bolsillo curvo a la izquierda, pieza afelpada al centro y bolsillo con marca a la derecha.
+    const forro = makeLeatherMat(THREE, tracker, {
+      base: '#884323', dark: '#542816', light: '#b56b3d', roughness: 0.78,
+      mottleStrength: 0.22, seed: 912, suede: true, toneCtrl, role: 'secondary',
+    });
+    const addWalletGroup = (x, material) => {
+      const group = new THREE.Group();
+      group.position.set(x, 0.58, 0);
+      root.add(group);
+      const body = new THREE.Mesh(bevelBox(THREE, 0.88, 1.00, 0.17, 0.11, 5), material);
+      body.position.z = -0.02;
+      group.add(body);
+      return group;
+    };
+    const walletPatch = (group, shape, material, z, depth = 0.042) => {
+      const patch = new THREE.Mesh(
+        extrudeProfile(THREE, shape, { depth, bevel: 0.012, segments: 3, center: false }),
+        material
+      );
+      patch.position.z = z;
+      group.add(patch);
+      return patch;
+    };
+    const walletLine = (group, points, radius, material) => {
+      group.add(new THREE.Mesh(tubeArc(THREE, points, { radius, tubular: 28, radial: 7 }), material));
+    };
+    const hiloBilletera = pbrMaterial(THREE, 'leather', { color: 0x9a6038, roughness: 0.91, texture: false });
+    const walletStitch = (group, points, radius = 0.0035) => {
+      const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal');
+      const samples = curve.getPoints(Math.max(30, points.length * 10));
+      for (let index = 0; index < samples.length - 1; index += 3) {
+        const end = samples[Math.min(index + 2, samples.length - 1)];
+        group.add(new THREE.Mesh(tubeArc(THREE, [samples[index], end], { radius, tubular: 5, radial: 5 }), hiloBilletera));
+      }
+    };
+    const bordePanel = (group, z = 0.075) => walletStitch(group, [
+      [-0.39, -0.43, z], [-0.39, 0.41, z], [-0.28, 0.46, z], [0.28, 0.46, z],
+      [0.39, 0.40, z], [0.39, -0.40, z], [0.31, -0.46, z], [-0.30, -0.46, z], [-0.39, -0.43, z],
+    ], 0.0035);
+
+    const alaIzquierda = addWalletGroup(-0.49, cuero);
+    bordePanel(alaIzquierda);
+    const bolsilloIzquierdo = new THREE.Shape();
+    bolsilloIzquierdo.moveTo(-0.37, 0.40);
+    bolsilloIzquierdo.lineTo(0.33, 0.40);
+    bolsilloIzquierdo.bezierCurveTo(0.34, 0.27, 0.29, 0.18, 0.18, 0.10);
+    bolsilloIzquierdo.bezierCurveTo(0.06, 0.02, 0.15, -0.09, 0.22, -0.17);
+    bolsilloIzquierdo.bezierCurveTo(0.30, -0.27, 0.27, -0.37, 0.22, -0.42);
+    bolsilloIzquierdo.lineTo(-0.31, -0.42);
+    bolsilloIzquierdo.quadraticCurveTo(-0.39, -0.42, -0.39, -0.34);
+    bolsilloIzquierdo.lineTo(-0.39, 0.31);
+    bolsilloIzquierdo.quadraticCurveTo(-0.39, 0.40, -0.37, 0.40);
+    bolsilloIzquierdo.closePath();
+    walletPatch(alaIzquierda, bolsilloIzquierdo, cuero, 0.075, 0.045);
+    walletStitch(alaIzquierda, [
+      [-0.35, 0.36, 0.126], [0.29, 0.36, 0.126], [0.27, 0.22, 0.126],
+      [0.14, 0.10, 0.126], [0.11, -0.02, 0.126], [0.22, -0.16, 0.126],
+      [0.20, -0.36, 0.126], [-0.30, -0.36, 0.126], [-0.35, 0.36, 0.126],
+    ], 0.0035);
+    // Labio ondulado interior que separa las dos ranuras curvas de la cartera.
+    walletLine(alaIzquierda, [[0.31, 0.39, 0.135], [0.24, 0.25, 0.135], [0.10, 0.13, 0.135], [0.10, 0.02, 0.135], [0.22, -0.14, 0.135], [0.22, -0.37, 0.135]], 0.012, cueroSec);
+
+    const lomo = new THREE.Mesh(bevelBox(THREE, 0.24, 0.98, 0.12, 0.055, 4), forro);
+    lomo.position.set(0, 0.58, 0.015);
+    root.add(lomo);
+    walletLine(root, [[-0.10, 0.14, 0.085], [-0.10, 0.58, 0.085], [-0.10, 1.02, 0.085]], 0.003, hiloBilletera);
+    walletLine(root, [[0.10, 0.14, 0.085], [0.10, 0.58, 0.085], [0.10, 1.02, 0.085]], 0.003, hiloBilletera);
+
+    const alaDerecha = addWalletGroup(0.49, cuero);
+    bordePanel(alaDerecha);
+    const bolsilloDerecho = new THREE.Shape();
+    bolsilloDerecho.moveTo(-0.37, 0.31);
+    bolsilloDerecho.quadraticCurveTo(-0.36, 0.40, -0.28, 0.40);
+    bolsilloDerecho.lineTo(0.32, 0.40);
+    bolsilloDerecho.quadraticCurveTo(0.39, 0.39, 0.39, 0.31);
+    bolsilloDerecho.lineTo(0.39, -0.33);
+    bolsilloDerecho.quadraticCurveTo(0.39, -0.41, 0.31, -0.41);
+    bolsilloDerecho.lineTo(-0.31, -0.41);
+    bolsilloDerecho.quadraticCurveTo(-0.39, -0.41, -0.39, -0.32);
+    bolsilloDerecho.closePath();
+    walletPatch(alaDerecha, bolsilloDerecho, cueroSec, 0.075, 0.045);
+    walletStitch(alaDerecha, [
+      [-0.34, 0.28, 0.126], [-0.20, 0.18, 0.126], [-0.05, 0.13, 0.126],
+      [0.12, 0.15, 0.126], [0.28, 0.24, 0.126], [0.34, 0.29, 0.126],
+    ], 0.0035);
+    // Grabado sencillo en relieve en la zona inferior del panel derecho.
+    const emblema = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.0045, 7, 20), cueroSec);
+    emblema.position.set(0.01, -0.23, 0.133);
+    alaDerecha.add(emblema);
+    walletLine(alaDerecha, [[-0.045, -0.25, 0.134], [0, -0.18, 0.134], [0.045, -0.25, 0.134], [0, -0.30, 0.134], [-0.045, -0.25, 0.134]], 0.0045, cueroSec);
+    walletLine(alaDerecha, [[-0.18, 0.34, 0.13], [0.02, 0.31, 0.13], [0.20, 0.34, 0.13]], 0.005, cuero);
   } else if (productKey === 'mochila') {
     // Mochila redondeada de lona con paneles de cuero, dos bolsillos y hebillas.
     lona = makeLeatherMat(THREE, tracker, { base: '#5d3b25', dark: '#2a180e', light: '#805535', roughness: 0.78, suede: true, seed: 129, toneCtrl, role: 'primary' });
@@ -2206,7 +2288,7 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
 
   if (productKey === 'banano_cruzado') root.scale.x = 1.20;
   // La colección es un panel vertical; no necesita sombra de suelo, que reduciría el encuadre.
-  if (productKey !== 'carteras') {
+  if (productKey !== 'carteras' && productKey !== 'billetera') {
     // La lona usa grano procedural: los cierres y etiquetas de la foto no se repiten por el UV.
     addShadow(THREE, root, tracker, cfg.size[0] * 1.6, cfg.size[1] * 0.75);
   }
