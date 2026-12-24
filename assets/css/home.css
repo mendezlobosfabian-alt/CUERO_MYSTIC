@@ -543,6 +543,9 @@ dialog::backdrop { background: #21151c88; }
 }
 
 .marca-gif {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 105px;
   aspect-ratio: 1;
   overflow: hidden;
@@ -550,7 +553,7 @@ dialog::backdrop { background: #21151c88; }
   border-radius: 0;
   margin: 0;
 }
-.marca-gif img { width: 170%; left: 52%; }
+.marca-gif img { z-index: 1; width: 170%; left: 52%; }
 .barra-contenido {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
