@@ -246,6 +246,40 @@ export const LEATHER_TONES = [
   { id: 'oliva', label: 'Oliva', swatch: '#4b553b', base: '#4e583e', dark: '#262d1c', light: '#74825f' },
 ];
 
+function makeWovenMap(THREE, tracker, { base = '#43291f', dark = '#25150f', light = '#684632', seed = 731 } = {}) {
+  if (typeof document === 'undefined') return null;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  let state = seed;
+  const rand = () => ((state = (state * 16807) % 2147483647) % 13);
+  const cell = 8;
+  for (let y = 0; y < size; y += cell) {
+    for (let x = 0; x < size; x += cell) {
+      const offset = rand() - 6;
+      ctx.globalAlpha = 0.62;
+      ctx.fillStyle = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 ? light : dark;
+      ctx.fillRect(x + 2, y, 2, cell);
+      ctx.fillStyle = offset > 0 ? light : dark;
+      ctx.fillRect(x, y + 3, cell, 2);
+      ctx.globalAlpha = 0.26;
+      ctx.fillStyle = light;
+      ctx.fillRect(x + 1, y + 1, 1, cell - 2);
+      ctx.globalAlpha = 1;
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(1, 1);
+  tracker.track(() => map.dispose());
+  return map;
+}
+
 // Crea un controlador para alternar el tono del cuero conservando pátina y relieve
 function createToneController(THREE, tracker) {
   const entries = [];
@@ -341,7 +375,16 @@ function createToneController(THREE, tracker) {
       if (!nextMap) {
         const isSec = entry.role === 'secondary';
         const targetBase = isSec ? shiftHex(preset.base, 0.74) : preset.base;
-        nextMap = tintSourceTexture(entry.origMap, targetBase);
+        if (entry.origOpts.pattern === 'weave') {
+          nextMap = makeWovenMap(THREE, tracker, {
+            base: targetBase,
+            dark: isSec ? shiftHex(preset.dark, 0.74) : preset.dark,
+            light: isSec ? shiftHex(preset.light, 0.78) : preset.light,
+            seed: entry.origOpts.seed ?? 7331,
+          });
+        } else {
+          nextMap = tintSourceTexture(entry.origMap, targetBase);
+        }
         if (!nextMap) {
           const { map } = makeLeatherTextures(THREE, tracker, {
             base: targetBase,
@@ -1759,32 +1802,196 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
 
   let lona = null;
   if (productKey === 'banano_cruzado') {
-    // Silueta alta con frente inclinado, solapa superior, dos cierres y bolsillo inferior.
+    // Bandolera vertical: cuerpo ancho en la base, hombro estrecho y costado profundo.
     const bodyShape = new THREE.Shape();
-    bodyShape.moveTo(-0.40, 0.08); bodyShape.quadraticCurveTo(-0.57, 0.12, -0.56, 0.34);
-    bodyShape.lineTo(-0.43, 1.17); bodyShape.quadraticCurveTo(-0.39, 1.48, -0.10, 1.56);
-    bodyShape.lineTo(0.28, 1.48); bodyShape.quadraticCurveTo(0.55, 1.39, 0.57, 1.12);
-    bodyShape.lineTo(0.53, 0.24); bodyShape.quadraticCurveTo(0.51, 0.06, 0.31, 0.04);
-    bodyShape.lineTo(-0.40, 0.08);
-    const body = new THREE.Mesh(extrudeProfile(THREE, bodyShape, { depth: 0.34, bevel: 0.09, segments: 4, center: true }), cuero);
-    body.position.set(0, 0.10, 0); body.rotation.z = -0.12; root.add(body);
-    // Dos cremalleras curvas y bolsillos escalonados sobre el cuerpo diagonal.
-    box(0.77, 0.57, 0.055, 0.13, cueroSec, 0.00, 0.47, 0.20, 0, 0, -0.13);
-    tube([[-0.37, 0.38, 0.24], [-0.19, 0.30, 0.25], [0.09, 0.32, 0.25], [0.35, 0.46, 0.24]], 0.018, negro);
-    tube([[-0.37, 0.98, 0.23], [-0.22, 1.12, 0.24], [0.07, 1.18, 0.24], [0.39, 1.08, 0.23]], 0.016, negro);
-    for (const [x, y] of [[-0.27, 0.39], [0.32, 1.08]]) {
-      box(0.075, 0.13, 0.045, 0.02, cuero, x, y, 0.27, 0, 0, -0.15);
-      const slider = new THREE.Mesh(makeBuckleFrame(THREE, 0.09, 0.12, 0.018, 0.018), metal);
-      slider.position.set(x + 0.02, y, 0.30); root.add(slider);
+    bodyShape.moveTo(-0.37, 0.04);
+    bodyShape.quadraticCurveTo(-0.56, 0.05, -0.57, 0.29);
+    bodyShape.lineTo(-0.48, 1.02);
+    bodyShape.quadraticCurveTo(-0.46, 1.27, -0.25, 1.39);
+    bodyShape.lineTo(-0.13, 1.46);
+    bodyShape.quadraticCurveTo(-0.03, 1.60, 0.18, 1.58);
+    bodyShape.lineTo(0.39, 1.50);
+    bodyShape.quadraticCurveTo(0.57, 1.42, 0.55, 1.17);
+    bodyShape.lineTo(0.48, 0.25);
+    bodyShape.quadraticCurveTo(0.45, 0.05, 0.26, 0.04);
+    bodyShape.lineTo(-0.37, 0.04);
+    const body = new THREE.Mesh(
+      extrudeProfile(THREE, bodyShape, { depth: 0.40, bevel: 0.085, segments: 5, center: true }),
+      cuero
+    );
+    root.add(body);
+
+    const frontPanel = (shape, depth, material, z) => {
+      const panel = new THREE.Mesh(
+        extrudeProfile(THREE, shape, { depth, bevel: 0.025, segments: 4, center: true }),
+        material
+      );
+      panel.position.z = z;
+      root.add(panel);
+      return panel;
+    };
+
+    // El canesú inclinado y la bolsa frontal siguen las piezas de cuero de la foto.
+    const canesuShape = new THREE.Shape();
+    canesuShape.moveTo(-0.43, 0.91);
+    canesuShape.quadraticCurveTo(-0.23, 0.82, -0.05, 0.87);
+    canesuShape.lineTo(0.37, 0.96);
+    canesuShape.lineTo(0.47, 1.25);
+    canesuShape.quadraticCurveTo(0.51, 1.43, 0.34, 1.48);
+    canesuShape.lineTo(0.14, 1.53);
+    canesuShape.quadraticCurveTo(-0.06, 1.54, -0.16, 1.38);
+    canesuShape.lineTo(-0.33, 1.25);
+    canesuShape.quadraticCurveTo(-0.43, 1.15, -0.43, 0.91);
+    frontPanel(canesuShape, 0.055, cuero, 0.225);
+
+    const bolsilloShape = new THREE.Shape();
+    bolsilloShape.moveTo(-0.34, 0.20);
+    bolsilloShape.lineTo(-0.36, 0.73);
+    bolsilloShape.quadraticCurveTo(-0.37, 0.94, -0.18, 0.96);
+    bolsilloShape.lineTo(0.15, 0.96);
+    bolsilloShape.quadraticCurveTo(0.34, 0.94, 0.35, 0.75);
+    bolsilloShape.lineTo(0.34, 0.25);
+    bolsilloShape.quadraticCurveTo(0.33, 0.12, 0.18, 0.11);
+    bolsilloShape.lineTo(-0.20, 0.12);
+    bolsilloShape.quadraticCurveTo(-0.34, 0.13, -0.34, 0.20);
+    frontPanel(bolsilloShape, 0.075, cuero, 0.255);
+
+    const metalCierre = pbrMaterial(THREE, 'brushedMetal', { color: 0xb7b5ad, roughness: 0.23, metalness: 0.92 });
+    const dienteGeo = bevelBox(THREE, 0.025, 0.012, 0.012, 0.004, 1);
+    const addZipperTeeth = (points, z) => {
+      const transforms = [];
+      for (let index = 0; index < points.length - 1; index++) {
+        const [x1, y1] = points[index];
+        const [x2, y2] = points[index + 1];
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        const steps = Math.max(2, Math.ceil(length / 0.045));
+        for (let step = 1; step < steps; step++) {
+          const t = step / steps;
+          transforms.push([
+            x1 + (x2 - x1) * t,
+            y1 + (y2 - y1) * t,
+            z,
+            0,
+            0,
+            Math.atan2(y2 - y1, x2 - x1),
+          ]);
+        }
+      }
+      if (transforms.length) root.add(instanceTransforms(THREE, dienteGeo, metalCierre, transforms));
+    };
+
+    // Cremallera en U del bolsillo grande, cierre vertical izquierdo y cremallera lateral.
+    const cierrePrincipal = [
+      [-0.35, 0.22], [-0.37, 0.65], [-0.34, 0.84], [-0.20, 0.97],
+      [0.12, 0.97], [0.29, 0.84], [0.35, 0.60], [0.34, 0.24],
+    ];
+    tube(cierrePrincipal.map(([x, y]) => [x, y, 0.322]), 0.022, negro);
+    addZipperTeeth(cierrePrincipal, 0.345);
+    const cierreIzquierdo = [[-0.23, 0.22], [-0.24, 0.38], [-0.24, 0.54], [-0.22, 0.70]];
+    tube(cierreIzquierdo.map(([x, y]) => [x, y, 0.337]), 0.016, negro);
+    addZipperTeeth(cierreIzquierdo, 0.356);
+    const cierreLateral = [[0.36, 0.59], [0.43, 0.76], [0.44, 0.98], [0.40, 1.15]];
+    tube(cierreLateral.map(([x, y]) => [x, y, 0.255]), 0.018, negro);
+    addZipperTeeth(cierreLateral, 0.275);
+
+    // Tiradores visibles de metal y lengüetas de cuero.
+    box(0.07, 0.20, 0.035, 0.018, cueroSec, -0.24, 0.48, 0.35);
+    box(0.07, 0.20, 0.035, 0.018, cueroSec, 0.39, 0.82, 0.285, 0, 0, -0.10);
+    for (const [x, y, z] of [[-0.24, 0.55, 0.375], [0.39, 0.89, 0.31]]) {
+      const slider = new THREE.Mesh(makeBuckleFrame(THREE, 0.075, 0.105, 0.016, 0.016), metalCierre);
+      slider.position.set(x, y, z);
+      root.add(slider);
+      const pull = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.007, 8, 12), metalCierre);
+      pull.position.set(x, y - 0.085, z + 0.015);
+      root.add(pull);
     }
-    // Bandolera continua y anclada al frente del bolso para que no quede flotando detrás.
-    tube([[-0.10, 1.48, 0.20], [-0.16, 1.91, -0.08], [-0.08, 2.23, -0.18], [0.25, 2.14, -0.20], [0.45, 1.75, -0.12], [0.50, 1.14, 0.02], [0.46, 0.82, 0.20]], 0.082, cueroSec);
-    box(0.17, 0.30, 0.06, 0.035, cuero, -0.10, 1.48, 0.215, 0, 0, -0.08);
-    box(0.18, 0.31, 0.06, 0.035, cuero, 0.47, 0.91, 0.215, 0, 0, 0.10);
-    for (const [x, y, z] of [[-0.10, 1.51, 0.25], [0.47, 0.93, 0.25]]) {
-      const anilla = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 10, 18), metal);
-      anilla.position.set(x, y, z); root.add(anilla);
+
+    // Solapa pequeña con broche en la parte alta del frente.
+    const solapaShape = new THREE.Shape();
+    solapaShape.moveTo(-0.27, 1.20);
+    solapaShape.lineTo(-0.04, 1.20);
+    solapaShape.lineTo(-0.02, 1.39);
+    solapaShape.quadraticCurveTo(-0.03, 1.44, -0.10, 1.43);
+    solapaShape.lineTo(-0.25, 1.39);
+    solapaShape.quadraticCurveTo(-0.30, 1.36, -0.27, 1.20);
+    frontPanel(solapaShape, 0.045, cueroSec, 0.30);
+    const broche = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), metalCierre);
+    broche.position.set(-0.14, 1.29, 0.34);
+    root.add(broche);
+
+    // Bolsillo angosto de costado y presilla horizontal inferior.
+    box(0.12, 0.34, 0.10, 0.045, cueroSec, 0.47, 0.51, 0.18);
+    tube([[0.42, 0.68, 0.245], [0.49, 0.64, 0.245], [0.52, 0.39, 0.245]], 0.008, hilo);
+    box(0.43, 0.11, 0.045, 0.035, cueroSec, 0.15, 0.24, 0.34);
+    const remache = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), metalCierre);
+    remache.position.set(0.33, 0.24, 0.37);
+    root.add(remache);
+    tube([[-0.43, 0.14, 0.23], [-0.12, 0.10, 0.24], [0.20, 0.12, 0.24], [0.43, 0.17, 0.23]], 0.007, hilo);
+
+    // La correa tejida oscura se toma de un recorte de su foto y conserva el cambio de tono.
+    const cintaMap = makeWovenMap(THREE, tracker, { base: '#805b3f', dark: '#5d3d28', light: '#aa8057', seed: 948 });
+    const cintaBump = makeWovenMap(THREE, tracker, { base: '#888888', dark: '#555555', light: '#c4c4c4', seed: 948 });
+    const cinta = pbrMaterial(THREE, 'fabric', {
+      color: 0xffffff, map: cintaMap, bumpMap: cintaBump, bumpScale: 0.011,
+      roughness: 0.88, metalness: 0, sheen: 0.12, sheenRoughness: 0.86,
+      sheenColor: 0x79563f, side: THREE.DoubleSide, texture: false,
+    });
+    toneCtrl.register(cinta, 'secondary', { pattern: 'weave', seed: 948 });
+    const recorridoCorrea = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.05, 1.84, -0.19),
+      new THREE.Vector3(-0.11, 2.03, -0.19),
+      new THREE.Vector3(0.02, 2.19, -0.19),
+      new THREE.Vector3(0.27, 2.24, -0.19),
+      new THREE.Vector3(0.51, 2.14, -0.19),
+      new THREE.Vector3(0.69, 1.93, -0.19),
+      new THREE.Vector3(0.77, 1.64, -0.19),
+      new THREE.Vector3(0.78, 1.25, -0.19),
+      new THREE.Vector3(0.79, 0.86, -0.19),
+      new THREE.Vector3(0.82, 0.48, -0.19),
+      new THREE.Vector3(0.78, 0.22, -0.19),
+    ], false, 'centripetal');
+    const puntosCorrea = recorridoCorrea.getPoints(32);
+    for (let index = 0; index < puntosCorrea.length - 1; index++) {
+      const from = puntosCorrea[index];
+      const to = puntosCorrea[index + 1];
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const length = Math.hypot(dx, dy);
+      const tramo = new THREE.Mesh(
+        bevelBox(THREE, 0.27, length + 0.024, 0.07, 0.022, 3),
+        cinta
+      );
+      tramo.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, -0.19);
+      tramo.rotation.z = Math.atan2(-dx, dy);
+      root.add(tramo);
     }
+    // Refuerzo de cuero que une la cinta con el cuerpo, como la pieza alta de la fotografía.
+    const refuerzoCorrea = new THREE.Shape();
+    refuerzoCorrea.moveTo(-0.24, 1.39);
+    refuerzoCorrea.quadraticCurveTo(-0.30, 1.56, -0.23, 1.77);
+    refuerzoCorrea.lineTo(-0.17, 1.94);
+    refuerzoCorrea.quadraticCurveTo(-0.15, 1.99, -0.08, 1.97);
+    refuerzoCorrea.lineTo(0.16, 1.91);
+    refuerzoCorrea.quadraticCurveTo(0.22, 1.89, 0.20, 1.80);
+    refuerzoCorrea.lineTo(0.14, 1.46);
+    refuerzoCorrea.closePath();
+    frontPanel(refuerzoCorrea, 0.055, cueroSec, 0.185);
+    tube([[-0.21, 1.48, 0.218], [-0.19, 1.68, 0.218], [-0.14, 1.89, 0.218]], 0.006, hilo);
+    tube([[0.12, 1.48, 0.218], [0.16, 1.68, 0.218], [0.16, 1.82, 0.218]], 0.006, hilo);
+    // Costuras dobles siguiendo la cinta ancha y la parte que cae por el costado derecho.
+    tube([[-0.22, 1.49, -0.143], [-0.23, 1.84, -0.143], [-0.05, 2.08, -0.143], [0.22, 2.13, -0.143], [0.52, 1.96, -0.143], [0.68, 1.63, -0.143]], 0.006, hilo);
+    tube([[0.69, 0.40, -0.143], [0.68, 0.82, -0.143], [0.67, 1.22, -0.143], [0.67, 1.59, -0.143]], 0.006, hilo);
+
+    // Anclajes laterales con argollas metálicas, fijados al bolso.
+    box(0.18, 0.26, 0.055, 0.035, cueroSec, 0.48, 0.18, 0.235, 0, 0, 0.10);
+    const anilla = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 10, 18), metalCierre);
+    anilla.position.set(0.48, 0.20, 0.275);
+    anilla.rotation.x = 0.20;
+    root.add(anilla);
+    const mosqueton = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.014, 10, 20), metalCierre);
+    mosqueton.position.set(0.56, 0.12, 0.255);
+    mosqueton.rotation.z = -0.22;
+    root.add(mosqueton);
   } else if (productKey === 'carteras') {
     // Tres siluetas en abanico, representando la colección que aparece en la foto.
     const purse = (x, y, scale, mat, tilt) => {
@@ -1878,6 +2085,7 @@ function buildRecentProduct(THREE, productKey, opts = {}) {
     clasp.position.set(0.31, 0, -0.54); clasp.rotation.y = 0.55; root.add(clasp);
   }
 
+  if (productKey === 'banano_cruzado') root.scale.x = 1.20;
   // La lona usa grano procedural: los cierres y etiquetas de la foto no se repiten por el UV.
   addShadow(THREE, root, tracker, cfg.size[0] * 1.6, cfg.size[1] * 0.75);
   return { root, setTone: toneCtrl.setTone, partLabels: { producto: cfg.title }, dispose: tracker.dispose };
