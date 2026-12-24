@@ -94,7 +94,7 @@ window.donasLocales = [
   {
     "name": "Porta Documento",
     "price": 15999,
-    "image": "porta_documento",
+    "image": "p_documento",
     "category": "uso diario",
     "description": "Porta documento de cuero de 7 compartimientos."
   },
