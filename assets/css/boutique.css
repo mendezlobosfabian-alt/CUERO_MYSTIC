@@ -43,6 +43,12 @@ body {
   gap: .15rem;
   min-width: 0;
 }
+.barra-ubicacion-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+}
 .barra-ubicacion-titulo {
   color: #60a5fa;
   font-size: 1.02rem;
@@ -53,20 +59,19 @@ body {
   min-width: 0;
 }
 .barra-ubicacion-enlace {
+  order: -1;
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 28px;
   min-height: 28px;
-  border-radius: 999px;
-  color: #efbd87;
-  background: #ffffff12;
-  transition: background-color .18s ease, color .18s ease, transform .18s ease;
+  border-radius: .3rem;
+  color: #ff4545;
+  transition: color .18s ease, transform .18s ease;
 }
 .barra-ubicacion-enlace:hover {
-  background: #ffffff26;
-  color: #fffaf3;
+  color: #ff7373;
   transform: translateY(-1px);
 }
 .barra-ubicacion-enlace:focus-visible {
