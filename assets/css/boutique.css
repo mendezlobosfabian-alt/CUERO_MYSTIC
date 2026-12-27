@@ -64,12 +64,13 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 28px;
-  min-height: 28px;
+  min-width: 34px;
+  min-height: 34px;
   border-radius: .3rem;
   color: #ff4545;
   transition: color .18s ease, transform .18s ease;
 }
+.barra-ubicacion-enlace svg { width: 30px; height: 30px; }
 .barra-ubicacion-enlace:hover {
   color: #ff7373;
   transform: translateY(-1px);
@@ -225,8 +226,8 @@ body {
 }
 @media (max-width: 400px) {
   .barra-ubicacion { font-size: .68rem; gap: .2rem; }
-  .barra-ubicacion-enlace { min-width: 24px; min-height: 24px; }
-  .barra-ubicacion-enlace svg { width: 15px; height: 15px; }
+  .barra-ubicacion-enlace { min-width: 30px; min-height: 30px; }
+  .barra-ubicacion-enlace svg { width: 26px; height: 26px; }
   .marca-menu { width: 54px; }
   .barra-redes a { width: 24px; }
   .barra-redes img { width: 24px; height: 24px; }
