@@ -245,20 +245,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.MysticVisor3D?.cerrar?.();
     cambiarModoVisor(false);
   }
-  const confirmacionesAgregar = new WeakMap();
-  function confirmarProductoAgregado(boton) {
-    clearTimeout(confirmacionesAgregar.get(boton));
+  const temporizadoresAgregar = new WeakMap();
+  function confirmarAgregado(boton) {
+    clearTimeout(temporizadoresAgregar.get(boton));
+    const texto = boton.dataset.textoOriginal || boton.textContent;
+    boton.dataset.textoOriginal = texto;
     boton.textContent = "Agregado al carrito";
-    confirmacionesAgregar.set(boton, setTimeout(() => {
-      boton.textContent = "Agregar al carrito";
-      confirmacionesAgregar.delete(boton);
+    temporizadoresAgregar.set(boton, setTimeout(() => {
+      boton.textContent = texto;
+      temporizadoresAgregar.delete(boton);
     }, 1600));
   }
   const agregarDetalle = document.getElementById("agregar-detalle");
   agregarDetalle.addEventListener("click", () => {
     if (!seleccionado) return;
     agregarProductoAlCarrito(seleccionado, tonoFotoActual, nombreTonoActual);
-    confirmarProductoAgregado(agregarDetalle);
+    confirmarAgregado(agregarDetalle);
   });
 
   function crearTarjeta(producto) {
@@ -309,7 +311,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     agregar.textContent = "Agregar al carrito";
     agregar.addEventListener("click", () => {
       agregarProductoAlCarrito(producto);
-      confirmarProductoAgregado(agregar);
+      confirmarAgregado(agregar);
     });
     const valoracion = window.MysticRatings.crear(producto);
     cuerpo.append(titulo, precio, valoracion.elemento, agregar);

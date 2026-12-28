@@ -103,7 +103,7 @@
     if (activo) return;
     activo = true;
     anterior = 0;
-    crecimiento = 0;
+    crecimiento = movimientoReducido.matches ? 1 : 0;
     pintar();
     if (!movimientoReducido.matches) cuadro = requestAnimationFrame(animar);
   };

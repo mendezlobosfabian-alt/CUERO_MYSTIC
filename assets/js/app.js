@@ -13,16 +13,17 @@ const botonCancelarVaciado = document.getElementById("cancelar-vaciado");
 const botonAceptarVaciado = document.getElementById("aceptar-vaciado");
 const dialogPedido = document.getElementById("pedido-dialog");
 const listaPedido = document.getElementById("pedido-productos");
+const botonContinuarPedido = document.getElementById("continuar-whatsapp");
 const botonFotoPedido = document.getElementById("compartir-foto-pedido");
 const estadoFotoPedido = document.getElementById("pedido-estado");
 const formatoFotoPedido = document.getElementById("formato-foto-pedido");
 let archivoPedido = null;
 let extensionPedido = "png";
 let generacionPedido = 0;
+let instantePedido = null;
 // Número existente de la tienda, en formato internacional sin el signo +.
 const numeroWhatsApp = "56994151128"; //aqui va el numero de whatsapp de la tienda
 let ultimoEliminado = null;
-let pedidoSolicitado = false;
 
 function guardarCarrito() {
   try {
@@ -46,9 +47,8 @@ cargarCarrito();
 
 function abrirCarrito() {
   if (!dialogCarrito.open) dialogCarrito.showModal();
-  if (!pedidoSolicitado) window.iniciarSakuraCarrito?.();
+  window.iniciarSakuraCarrito?.();
 }
-dialogCarrito.addEventListener("close", () => window.detenerSakuraCarrito?.());
 
 botonCarrito.addEventListener("click", (evento) => {
   evento.preventDefault();
@@ -69,7 +69,6 @@ document.querySelectorAll("dialog").forEach((dialogo) => {
 });
 
 function agregarProductoAlCarrito(producto, tono = "original", tonoNombre = "Original") {
-  pedidoSolicitado = false;
   const id = tono === "original" ? producto.image : producto.image + "::" + tono;
   const existente = articulosCarrito.get(id);
   if (existente) existente.cantidad++;
@@ -169,7 +168,7 @@ function crearPaletaCarrito(id, producto) {
     boton.addEventListener("click", () => cambiarTonoCarrito(id, tono));
     boton.addEventListener("keydown", evento => {
       const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
-      if (!paso) return;
+      if (!paso || !paleta.length) return;
       evento.preventDefault();
       cambiarTonoCarrito(id, paleta[(indice + paso + paleta.length) % paleta.length]);
     });
@@ -219,10 +218,10 @@ function actualizarCarrito() {
     const datos = document.createElement("div");
     const nombre = document.createElement("h3");
     nombre.textContent = producto.name.trim();
-    const precio = document.createElement("p");
-    precio.textContent = formatoPrecio(producto.price * producto.cantidad);
     const tono = document.createElement("small");
     tono.textContent = "Tono " + (producto.tonoNombre || "Original");
+    const precio = document.createElement("p");
+    precio.textContent = formatoPrecio(producto.price * producto.cantidad);
     const controles = document.createElement("div");
     controles.className = "cantidad-controles";
     for (const cambio of [-1, 1]) {
@@ -269,26 +268,112 @@ function construirResumenPedido() {
   const productos = Array.from(articulosCarrito.values());
   const lineas = productos.map((producto, indice) => [
     "🛍️ *Producto " + (indice + 1) + " · " + producto.name.trim() + "*",
-    "🎨 Tono: " + (producto.tonoNombre || "Original"),
-    "📦 Cantidad: " + producto.cantidad,
-    "🏷️ Precio unitario: " + formatoPrecio(producto.price),
-    "💵 *Subtotal: " + formatoPrecio(producto.price * producto.cantidad) + "*"
+    "🎨 Tono " + (producto.tonoNombre || "Original"),
+    "📦 Cantidad " + producto.cantidad,
+    "🏷️ Precio unitario " + formatoPrecio(producto.price),
+    "💵 Subtotal " + formatoPrecio(producto.price * producto.cantidad)
   ].join("\n"));
   const total = productos.reduce((suma, producto) => suma + producto.price * producto.cantidad, 0);
-  const separador = "──────────────";
-  return [
-    "👋 ¡Hola, Mystic Leather!",
-    "Me gustaría realizar este pedido.",
-    "",
-    "🧾 *RESUMEN DEL PEDIDO*",
-    separador,
-    lineas.join("\n\n" + separador + "\n\n"),
-    separador,
-    "💰 *TOTAL: " + formatoPrecio(total) + "*",
-    "",
-    "✨ ¡Muchas gracias por su atención!"
-  ].join("\n");
+  return "👋 ¡Hola, Mystic Leather!\nMe gustaría realizar este pedido.\n\n🧾 *RESUMEN DE COMPRA*\n──────────────\n" +
+    lineas.join("\n\n──────────────\n\n") + "\n\n💰 *TOTAL: " + formatoPrecio(total) + "*\n✨ ¡Muchas gracias!";
 }
+
+function aplicarFotoPedido(imagen, producto) {
+  if (!producto.tono || producto.tono === "original" || !window.MysticFotoTonos?.renderizar) return;
+  const fuente = location.protocol === "file:"
+    ? window.MysticPedidoFoto?.fuenteLocal(producto.image)
+    : Promise.resolve(rutaImagen(producto));
+  Promise.resolve(fuente)
+    .then(src => {
+      if (!src) throw new Error("Fotografía local no disponible.");
+      return window.MysticFotoTonos.renderizar(src, producto.tono);
+    })
+    .then(url => { imagen.src = url; })
+    .catch(() => { /* Deja la imagen original si no se puede aplicar el tono. */ });
+}
+
+function mostrarRevisionPedido() {
+  const productos = Array.from(articulosCarrito.values(), producto => ({ ...producto }));
+  if (!productos.length) { dialogPedido.close(); return; }
+  if (!dialogPedido.open || !instantePedido) instantePedido = new Date();
+  const generacion = ++generacionPedido;
+  extensionPedido = formatoFotoPedido.value;
+  archivoPedido = null;
+  botonFotoPedido.disabled = true;
+  estadoFotoPedido.textContent = "Preparando la fotografía del pedido…";
+  listaPedido.replaceChildren();
+  let total = 0;
+  for (const producto of productos) {
+    const importe = Number(producto.price) * producto.cantidad;
+    total += importe;
+    const fila = document.createElement("article");
+    fila.className = "pedido-producto";
+    const imagen = document.createElement("img");
+    imagen.src = rutaImagen(producto);
+    imagen.alt = producto.name.trim();
+    imagen.loading = "lazy";
+    aplicarFotoPedido(imagen, producto);
+    const detalle = document.createElement("div");
+    const nombre = document.createElement("h3");
+    nombre.textContent = producto.name.trim();
+    const tono = document.createElement("p");
+    tono.textContent = "🎨 Tono " + (producto.tonoNombre || "Original");
+    const cantidad = document.createElement("p");
+    cantidad.textContent = "📦 Cantidad " + producto.cantidad;
+    const unitario = document.createElement("p");
+    unitario.textContent = "Precio unitario " + formatoPrecio(producto.price);
+    const subtotalProducto = document.createElement("strong");
+    subtotalProducto.textContent = "Subtotal " + formatoPrecio(importe);
+    detalle.append(nombre, tono, cantidad, unitario, subtotalProducto);
+    fila.append(imagen, detalle);
+    listaPedido.append(fila);
+  }
+  document.getElementById("pedido-total").textContent = formatoPrecio(total);
+  const fechaPedido = new Intl.DateTimeFormat("es-CL", {
+    weekday: "long", day: "2-digit", month: "long", year: "numeric",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).format(instantePedido);
+  document.getElementById("pedido-fecha").textContent = "Compra: " + fechaPedido;
+  if (!dialogPedido.open) dialogPedido.showModal();
+  window.MysticPedidoFoto?.crear(productos, extensionPedido, instantePedido)
+    .then(blob => {
+      if (generacion !== generacionPedido) return;
+      archivoPedido = blob;
+      botonFotoPedido.disabled = false;
+      estadoFotoPedido.textContent = "Fotografía lista para guardar en " + extensionPedido.toUpperCase() + ".";
+    })
+    .catch(error => {
+      if (generacion !== generacionPedido) return;
+      botonFotoPedido.disabled = false;
+      estadoFotoPedido.textContent = error.message || "No se pudo preparar la fotografía.";
+    });
+}
+
+function descargarFotoPedido() {
+  if (!archivoPedido) return;
+  const url = URL.createObjectURL(archivoPedido);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = "pedido-mystic-leather." + extensionPedido;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  estadoFotoPedido.textContent = "Descarga solicitada. Busca el archivo en las descargas de tu dispositivo.";
+}
+
+botonFotoPedido.addEventListener("click", () => {
+  if (!archivoPedido) { mostrarRevisionPedido(); return; }
+  descargarFotoPedido();
+});
+formatoFotoPedido.addEventListener("change", () => {
+  if (dialogPedido.open) mostrarRevisionPedido();
+});
+dialogPedido.addEventListener("close", () => {
+  generacionPedido++;
+  archivoPedido = null;
+  instantePedido = null;
+});
 
 botonDeshacer?.addEventListener("click", () => {
   if (!ultimoEliminado) return;
@@ -302,107 +387,17 @@ botonDeshacer?.addEventListener("click", () => {
   document.getElementById("aviso-carrito").textContent = producto.name.trim() + " restaurado al carrito.";
 });
 
-function aplicarFotoPedido(imagen, producto) {
-  if (!producto.tono || producto.tono === "original" || !window.MysticFotoTonos?.renderizar) return;
-  const fuente = location.protocol === "file:"
-    ? window.MysticPedidoFoto?.fuenteLocal(producto.image)
-    : Promise.resolve(rutaImagen(producto));
-  Promise.resolve(fuente)
-    .then(src => {
-      if (!src) throw new Error("Fotografía local no disponible.");
-      return window.MysticFotoTonos.renderizar(src, producto.tono);
-    })
-    .then(url => { imagen.src = url; })
-    .catch(() => { /* Conserva la fotografía original si no se puede recolorear. */ });
-}
-
-function mostrarRevisionPedido() {
-  const productos = Array.from(articulosCarrito.values(), producto => ({ ...producto }));
-  if (!productos.length) { dialogPedido.close(); return; }
-  const generacion = ++generacionPedido;
-  const formato = formatoFotoPedido.value;
-  archivoPedido = null;
-  botonFotoPedido.disabled = true;
-  estadoFotoPedido.textContent = "Preparando la foto del pedido…";
-  listaPedido.replaceChildren();
-  let total = 0;
-  for (const producto of productos) {
-    const importe = Number(producto.price) * producto.cantidad;
-    total += importe;
-    const fila = document.createElement("article");
-    fila.className = "pedido-producto";
-    const imagen = document.createElement("img");
-    imagen.src = rutaImagen(producto);
-    imagen.alt = producto.name.trim();
-    aplicarFotoPedido(imagen, producto);
-    const datos = document.createElement("div");
-    const nombre = document.createElement("h3");
-    nombre.textContent = producto.name.trim();
-    const tono = document.createElement("p");
-    tono.textContent = "Tono de color " + (producto.tonoNombre || "Original");
-    const cantidad = document.createElement("p");
-    cantidad.textContent = "Cantidad " + producto.cantidad + " · Precio unitario " + formatoPrecio(producto.price);
-    const subtotal = document.createElement("strong");
-    subtotal.textContent = "Subtotal " + formatoPrecio(importe);
-    datos.append(nombre, tono, cantidad, subtotal);
-    fila.append(imagen, datos);
-    listaPedido.append(fila);
-  }
-  document.getElementById("pedido-total").textContent = formatoPrecio(total);
-  document.getElementById("abrir-chat-pedido").href =
-    "https://wa.me/" + numeroWhatsApp + "?text=" + encodeURIComponent(construirResumenPedido());
-  if (!dialogPedido.open) dialogPedido.showModal();
-  window.MysticPedidoFoto.crear(productos, formato).then(blob => {
-    if (generacion !== generacionPedido || !dialogPedido.open) return;
-    archivoPedido = blob;
-    extensionPedido = formato;
-    document.getElementById("texto-foto-pedido").textContent = "Guardar foto del pedido";
-    estadoFotoPedido.textContent = "Foto lista para guardar en tu dispositivo.";
-    botonFotoPedido.disabled = false;
-  }).catch(error => {
-    if (generacion !== generacionPedido) return;
-    console.error("No se pudo generar el comprobante:", error);
-    estadoFotoPedido.textContent = "No se pudo preparar la foto. Puedes reintentar la descarga.";
-    document.getElementById("texto-foto-pedido").textContent = "Reintentar preparar foto";
-    botonFotoPedido.disabled = false;
-  });
-}
-
-function descargarFotoPedido() {
-  if (!archivoPedido) return;
-  const url = URL.createObjectURL(archivoPedido);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  const descargaDisponible = "download" in enlace;
-  if (descargaDisponible) enlace.download = "pedido-mystic-leather." + extensionPedido;
-  else { enlace.target = "_blank"; enlace.rel = "noopener"; }
-  document.body.append(enlace);
-  enlace.click();
-  enlace.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-  estadoFotoPedido.textContent = descargaDisponible
-    ? "Descarga solicitada. Busca el PNG en las descargas de tu dispositivo."
-    : "Guarda la imagen desde la vista que se abrió.";
-}
-
-botonFotoPedido.addEventListener("click", () => {
-  if (!archivoPedido) { mostrarRevisionPedido(); return; }
-  descargarFotoPedido();
-});
-formatoFotoPedido.addEventListener("change", () => {
-  if (dialogPedido.open) mostrarRevisionPedido();
-});
-document.getElementById("cerrar-pedido").addEventListener("click", () => dialogPedido.close());
-dialogPedido.addEventListener("close", () => {
-  generacionPedido++;
-  archivoPedido = null;
-});
-
 botonWhatsApp.addEventListener("click", () => {
   if (!articulosCarrito.size) return;
-  pedidoSolicitado = true;
   window.detenerSakuraCarrito?.();
   mostrarRevisionPedido();
+});
+
+document.getElementById("cerrar-pedido").addEventListener("click", () => dialogPedido.close());
+botonContinuarPedido.addEventListener("click", () => {
+  if (!articulosCarrito.size) { dialogPedido.close(); return; }
+  const mensaje = construirResumenPedido();
+  window.open("https://wa.me/" + numeroWhatsApp + "?text=" + encodeURIComponent(mensaje), "_blank", "noopener,noreferrer");
 });
 
 window.addEventListener("storage", (evento) => {
@@ -410,10 +405,6 @@ window.addEventListener("storage", (evento) => {
   cargarCarrito();
   ultimoEliminado = null;
   actualizarCarrito();
-  if (dialogPedido.open) {
-    if (articulosCarrito.size) mostrarRevisionPedido();
-    else dialogPedido.close();
-  }
 });
 
 actualizarCarrito();

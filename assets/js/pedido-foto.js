@@ -53,7 +53,7 @@ window.MysticPedidoFoto = (() => {
     return Math.min(fila + 1, maxLineas);
   }
 
-  async function dibujar(productos, usarCopia, formato) {
+  async function dibujar(productos, usarCopia, formato, fechaPedido) {
     const logo = await cargarLogo();
     const copia = usarCopia ? await cargarCopiaLocal() : null;
     const fotos = [];
@@ -85,6 +85,13 @@ window.MysticPedidoFoto = (() => {
     ctx.fillStyle = "#fff9f1";
     ctx.font = "bold 38px Arial, sans-serif";
     ctx.fillText("Detalle del pedido", 34, 103);
+    const fechaTexto = new Intl.DateTimeFormat("es-CL", {
+      weekday: "long", day: "2-digit", month: "long", year: "numeric",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(fechaPedido || new Date());
+    ctx.fillStyle = "#60a5fa";
+    ctx.font = "bold 18px Arial, sans-serif";
+    ctx.fillText("Compra: " + fechaTexto, 34, 139, ancho - 200);
     if (logo) {
       const anchoLogo = 112, altoLogo = 102;
       const factorLogo = Math.min(anchoLogo / logo.width, altoLogo / logo.height);
@@ -134,14 +141,14 @@ window.MysticPedidoFoto = (() => {
     });
   }
 
-  async function crear(productos, formato = "png") {
+  async function crear(productos, formato = "png", fechaPedido = new Date()) {
     if (!["jpg", "png"].includes(formato)) formato = "png";
-    if (location.protocol === "file:") return dibujar(productos, true, formato);
+    if (location.protocol === "file:") return dibujar(productos, true, formato, fechaPedido);
     try {
-      return await dibujar(productos, false, formato);
+      return await dibujar(productos, false, formato, fechaPedido);
     } catch {
       // También permite exportar si el navegador bloquea una imagen del servidor.
-      return dibujar(productos, true, formato);
+      return dibujar(productos, true, formato, fechaPedido);
     }
   }
   async function fuenteLocal(imagen) {
