@@ -4,7 +4,7 @@ window.donasLocales = [
     "name": "Maletín de ejecutivo",
     "price": 55500,
     "image": "maletin",
-    "category": "cuero_bolso",
+    "category": "Bolso Cuero",
     "description": "Maletín de 2 compartimientos con cierre, color café."
   },
   {
@@ -18,14 +18,14 @@ window.donasLocales = [
     "name": "Chaleco Táctico de Cuero",
     "price": 25000,
     "image": "ajustador",
-    "category": "Entramiento ",
+    "category": "Entrenamiento ",
     "description": "Es un arnés o chaleco táctico de caza de cuero."
   },
  {
     "name": "Maletín Chocolate ",
     "price": 200000,
     "image": "bolso",
-    "category": "cuero_bolso",
+    "category": "Bolso Cuero",
     "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },
   {

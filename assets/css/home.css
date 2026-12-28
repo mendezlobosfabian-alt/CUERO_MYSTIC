@@ -282,7 +282,7 @@ dialog::backdrop { background: #21151c88; }
 
 
 /* Carrusel de fotografías con perspectiva */
-.carrusel-donas {
+.carrusel-mystic {
   margin: 0 auto 1.75rem;
   padding: .65rem .65rem .5rem;
   max-width: 1200px;
@@ -347,7 +347,7 @@ dialog::backdrop { background: #21151c88; }
 .carrusel-controles .carrusel-pausa { font-size: 1rem; }
 .carrusel-controles button:hover { background: #ffffff35; }
 @media (max-width: 600px) {
-  .carrusel-donas { border-radius: 1rem; padding: .35rem; }
+  .carrusel-mystic { border-radius: 1rem; padding: .35rem; }
   .carrusel-foto { width: 54%; height: 86%; }
   .carrusel-foto[data-posicion="-1"] { transform: translate(-117%, -50%) rotateY(26deg) scale(.8); }
   .carrusel-foto[data-posicion="1"] { transform: translate(17%, -50%) rotateY(-26deg) scale(.8); }
@@ -356,7 +356,7 @@ dialog::backdrop { background: #21151c88; }
   .carrusel-foto { transition: none; }
 }
 
-.container:has(.carrusel-donas) { padding-top: 1.5rem; }
+.container:has(.carrusel-mystic) { padding-top: 1.5rem; }
 
 .carrusel-miniaturas {
   position: relative;

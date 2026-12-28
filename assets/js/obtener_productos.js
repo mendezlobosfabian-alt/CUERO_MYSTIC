@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let modo3DActivo = false;
   let producto3DCargado = null;
   let tonoFotoActual = "original";
+  let nombreTonoActual = "Original";
   let tonoSolicitud = 0;
   let zoom = 1, x = 0, y = 0, arrastre = null;
 
@@ -62,6 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   document.addEventListener("tono-cuero-cambio", (e) => {
     const tone = e?.detail?.tone || "original";
+    nombreTonoActual = e?.detail?.label || "Original";
     aplicarTonoAFotos(tone);
   });
 
@@ -227,6 +229,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("valoracion-ficha").replaceChildren(valoracionFicha.elemento);
     document.getElementById("favorito-ficha").replaceChildren(window.MysticFavoritos.crear(producto));
     tonoFotoActual = "original";
+    nombreTonoActual = "Original";
     if (galeriaWrap) galeriaWrap.dataset.tonoFoto = "original";
     if (window.MysticVisor3D?.aplicarTono) {
       window.MysticVisor3D.aplicarTono("original");
@@ -244,7 +247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   document.getElementById("agregar-detalle").addEventListener("click", () => {
     if (!seleccionado) return;
-    agregarProductoAlCarrito(seleccionado);
+    agregarProductoAlCarrito(seleccionado, tonoFotoActual, nombreTonoActual);
     ficha.close();
     abrirCarrito();
   });

@@ -7,9 +7,22 @@ const botonWhatsApp = document.getElementById("enviar-whatsapp");
 const barraDeshacer = document.getElementById("carrito-deshacer-barra");
 const textoDeshacer = document.getElementById("carrito-deshacer-texto");
 const botonDeshacer = document.getElementById("carrito-deshacer");
+const botonVaciar = document.getElementById("vaciar-carrito");
+const confirmacionVaciado = document.getElementById("confirmar-vaciado");
+const botonCancelarVaciado = document.getElementById("cancelar-vaciado");
+const botonAceptarVaciado = document.getElementById("aceptar-vaciado");
+const dialogPedido = document.getElementById("pedido-dialog");
+const listaPedido = document.getElementById("pedido-productos");
+const botonFotoPedido = document.getElementById("compartir-foto-pedido");
+const estadoFotoPedido = document.getElementById("pedido-estado");
+const formatoFotoPedido = document.getElementById("formato-foto-pedido");
+let archivoPedido = null;
+let extensionPedido = "png";
+let generacionPedido = 0;
 // Número existente de la tienda, en formato internacional sin el signo +.
 const numeroWhatsApp = "56994151128"; //aqui va el numero de whatsapp de la tienda
 let ultimoEliminado = null;
+let pedidoSolicitado = false;
 
 function guardarCarrito() {
   try {
@@ -33,7 +46,9 @@ cargarCarrito();
 
 function abrirCarrito() {
   if (!dialogCarrito.open) dialogCarrito.showModal();
+  if (!pedidoSolicitado) window.iniciarSakuraCarrito?.();
 }
+dialogCarrito.addEventListener("close", () => window.detenerSakuraCarrito?.());
 
 botonCarrito.addEventListener("click", (evento) => {
   evento.preventDefault();
@@ -53,11 +68,12 @@ document.querySelectorAll("dialog").forEach((dialogo) => {
   });
 });
 
-function agregarProductoAlCarrito(producto) {
-  const id = producto.image;
+function agregarProductoAlCarrito(producto, tono = "original", tonoNombre = "Original") {
+  pedidoSolicitado = false;
+  const id = tono === "original" ? producto.image : producto.image + "::" + tono;
   const existente = articulosCarrito.get(id);
   if (existente) existente.cantidad++;
-  else articulosCarrito.set(id, { ...producto, cantidad: 1 });
+  else articulosCarrito.set(id, { ...producto, tono, tonoNombre, cantidad: 1 });
   ultimoEliminado = null;
   guardarCarrito();
   actualizarCarrito();
@@ -84,6 +100,42 @@ function cambiarCantidad(id, cambio) {
   else if (ultimoEliminado && botonDeshacer) botonDeshacer.focus();
 }
 
+function eliminarProductoCarrito(id) {
+  const producto = articulosCarrito.get(id);
+  if (!producto) return;
+  ultimoEliminado = { id, producto: { ...producto } };
+  articulosCarrito.delete(id);
+  textoDeshacer.textContent = `Se quitó "${producto.name.trim()}".`;
+  document.getElementById("aviso-carrito").textContent = producto.name.trim() + " quitado del carrito.";
+  guardarCarrito();
+  actualizarCarrito();
+  botonDeshacer.focus();
+}
+
+function cerrarConfirmacionVaciado() {
+  confirmacionVaciado.hidden = true;
+}
+
+botonVaciar.addEventListener("click", () => {
+  if (!articulosCarrito.size) return;
+  confirmacionVaciado.hidden = false;
+  botonCancelarVaciado.focus();
+});
+botonCancelarVaciado.addEventListener("click", () => {
+  cerrarConfirmacionVaciado();
+  botonVaciar.focus();
+});
+botonAceptarVaciado.addEventListener("click", () => {
+  articulosCarrito.clear();
+  ultimoEliminado = null;
+  cerrarConfirmacionVaciado();
+  guardarCarrito();
+  actualizarCarrito();
+  document.getElementById("aviso-carrito").textContent = "Carrito vaciado.";
+  dialogCarrito.querySelector("[data-cerrar]").focus();
+});
+dialogCarrito.addEventListener("close", cerrarConfirmacionVaciado);
+
 function actualizarCarrito() {
   listaCarrito.replaceChildren();
   let subtotal = 0;
@@ -96,11 +148,14 @@ function actualizarCarrito() {
     const imagen = document.createElement("img");
     imagen.src = rutaImagen(producto);
     imagen.alt = "";
+    aplicarFotoPedido(imagen, producto);
     const datos = document.createElement("div");
     const nombre = document.createElement("h3");
     nombre.textContent = producto.name.trim();
     const precio = document.createElement("p");
     precio.textContent = formatoPrecio(producto.price * producto.cantidad);
+    const tono = document.createElement("small");
+    tono.textContent = "Tono " + (producto.tonoNombre || "Original");
     const controles = document.createElement("div");
     controles.className = "cantidad-controles";
     for (const cambio of [-1, 1]) {
@@ -118,8 +173,16 @@ function actualizarCarrito() {
       }
       controles.append(boton);
     }
-    datos.append(nombre, precio, controles);
-    fila.append(imagen, datos);
+    datos.append(nombre, tono, precio, controles);
+    datos.className = "carrito-datos";
+    const eliminar = document.createElement("button");
+    eliminar.type = "button";
+    eliminar.className = "carrito-eliminar";
+    eliminar.setAttribute("aria-label", "Eliminar " + producto.name.trim() + " del carrito");
+    eliminar.title = "Eliminar producto";
+    eliminar.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
+    eliminar.addEventListener("click", () => eliminarProductoCarrito(id));
+    fila.append(imagen, datos, eliminar);
     listaCarrito.append(fila);
   }
   if (!articulosCarrito.size) {
@@ -130,25 +193,30 @@ function actualizarCarrito() {
   document.getElementById("subtotal").textContent = formatoPrecio(subtotal);
   document.getElementById("contador-carrito").textContent = unidades;
   botonWhatsApp.disabled = !articulosCarrito.size;
+  botonVaciar.disabled = !articulosCarrito.size;
+  if (!articulosCarrito.size) cerrarConfirmacionVaciado();
   if (barraDeshacer) barraDeshacer.hidden = !ultimoEliminado;
 }
 
 function construirResumenPedido() {
   const productos = Array.from(articulosCarrito.values());
-  const lineas = productos.map((producto, indice) =>
-    (indice + 1) + ". " + producto.name.trim() + " × " + producto.cantidad +
-    " — " + formatoPrecio(producto.price * producto.cantidad)
-  );
+  const lineas = productos.map((producto, indice) => [
+    (indice + 1) + ". *" + producto.name.trim() + "*",
+    "Tono: " + (producto.tonoNombre || "Original"),
+    "Cantidad: " + producto.cantidad,
+    "Precio unitario: " + formatoPrecio(producto.price),
+    "Subtotal: " + formatoPrecio(producto.price * producto.cantidad)
+  ].join("\n"));
   const total = productos.reduce((suma, producto) => suma + producto.price * producto.cantidad, 0);
   return "¡Hola! Quiero realizar el siguiente pedido:\n\n" +
-    lineas.join("\n") + "\n\nTotal: " + formatoPrecio(total) + "\n¡Gracias!";
+    lineas.join("\n\n") + "\n\n*Total: " + formatoPrecio(total) + "*\n¡Gracias!";
 }
 
 botonDeshacer?.addEventListener("click", () => {
   if (!ultimoEliminado) return;
   const { id, producto } = ultimoEliminado;
   const existente = articulosCarrito.get(id);
-  if (existente) existente.cantidad++;
+  if (existente) existente.cantidad += producto.cantidad;
   else articulosCarrito.set(id, producto);
   ultimoEliminado = null;
   guardarCarrito();
@@ -156,10 +224,100 @@ botonDeshacer?.addEventListener("click", () => {
   document.getElementById("aviso-carrito").textContent = producto.name.trim() + " restaurado al carrito.";
 });
 
+function aplicarFotoPedido(imagen, producto) {
+  if (!producto.tono || producto.tono === "original" || !window.MysticFotoTonos?.renderizar) return;
+  window.MysticFotoTonos.renderizar(rutaImagen(producto), producto.tono)
+    .then(url => { imagen.src = url; })
+    .catch(() => { /* Conserva la fotografía original si no se puede recolorear. */ });
+}
+
+function mostrarRevisionPedido() {
+  const productos = Array.from(articulosCarrito.values(), producto => ({ ...producto }));
+  if (!productos.length) { dialogPedido.close(); return; }
+  const generacion = ++generacionPedido;
+  const formato = formatoFotoPedido.value;
+  archivoPedido = null;
+  botonFotoPedido.disabled = true;
+  estadoFotoPedido.textContent = "Preparando la foto del pedido…";
+  listaPedido.replaceChildren();
+  let total = 0;
+  for (const producto of productos) {
+    const importe = Number(producto.price) * producto.cantidad;
+    total += importe;
+    const fila = document.createElement("article");
+    fila.className = "pedido-producto";
+    const imagen = document.createElement("img");
+    imagen.src = rutaImagen(producto);
+    imagen.alt = producto.name.trim();
+    aplicarFotoPedido(imagen, producto);
+    const datos = document.createElement("div");
+    const nombre = document.createElement("h3");
+    nombre.textContent = producto.name.trim();
+    const tono = document.createElement("p");
+    tono.textContent = "Tono de color " + (producto.tonoNombre || "Original");
+    const cantidad = document.createElement("p");
+    cantidad.textContent = "Cantidad " + producto.cantidad + " · Precio unitario " + formatoPrecio(producto.price);
+    const subtotal = document.createElement("strong");
+    subtotal.textContent = "Subtotal " + formatoPrecio(importe);
+    datos.append(nombre, tono, cantidad, subtotal);
+    fila.append(imagen, datos);
+    listaPedido.append(fila);
+  }
+  document.getElementById("pedido-total").textContent = formatoPrecio(total);
+  document.getElementById("abrir-chat-pedido").href =
+    "https://wa.me/" + numeroWhatsApp + "?text=" + encodeURIComponent(construirResumenPedido());
+  if (!dialogPedido.open) dialogPedido.showModal();
+  window.MysticPedidoFoto.crear(productos, formato).then(blob => {
+    if (generacion !== generacionPedido || !dialogPedido.open) return;
+    archivoPedido = blob;
+    extensionPedido = formato;
+    document.getElementById("texto-foto-pedido").textContent = "Guardar foto del pedido";
+    estadoFotoPedido.textContent = "Foto lista para guardar en tu dispositivo.";
+    botonFotoPedido.disabled = false;
+  }).catch(error => {
+    if (generacion !== generacionPedido) return;
+    console.error("No se pudo generar el comprobante:", error);
+    estadoFotoPedido.textContent = "No se pudo preparar la foto. Puedes reintentar la descarga.";
+    document.getElementById("texto-foto-pedido").textContent = "Reintentar preparar foto";
+    botonFotoPedido.disabled = false;
+  });
+}
+
+function descargarFotoPedido() {
+  if (!archivoPedido) return;
+  const url = URL.createObjectURL(archivoPedido);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  const descargaDisponible = "download" in enlace;
+  if (descargaDisponible) enlace.download = "pedido-mystic-leather." + extensionPedido;
+  else { enlace.target = "_blank"; enlace.rel = "noopener"; }
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  estadoFotoPedido.textContent = descargaDisponible
+    ? "Descarga solicitada. Busca el PNG en las descargas de tu dispositivo."
+    : "Guarda la imagen desde la vista que se abrió.";
+}
+
+botonFotoPedido.addEventListener("click", () => {
+  if (!archivoPedido) { mostrarRevisionPedido(); return; }
+  descargarFotoPedido();
+});
+formatoFotoPedido.addEventListener("change", () => {
+  if (dialogPedido.open) mostrarRevisionPedido();
+});
+document.getElementById("cerrar-pedido").addEventListener("click", () => dialogPedido.close());
+dialogPedido.addEventListener("close", () => {
+  generacionPedido++;
+  archivoPedido = null;
+});
+
 botonWhatsApp.addEventListener("click", () => {
   if (!articulosCarrito.size) return;
-  const mensaje = construirResumenPedido();
-  window.open("https://wa.me/" + numeroWhatsApp + "?text=" + encodeURIComponent(mensaje), "_blank", "noopener,noreferrer");
+  pedidoSolicitado = true;
+  window.detenerSakuraCarrito?.();
+  mostrarRevisionPedido();
 });
 
 window.addEventListener("storage", (evento) => {
@@ -167,6 +325,10 @@ window.addEventListener("storage", (evento) => {
   cargarCarrito();
   ultimoEliminado = null;
   actualizarCarrito();
+  if (dialogPedido.open) {
+    if (articulosCarrito.size) mostrarRevisionPedido();
+    else dialogPedido.close();
+  }
 });
 
 actualizarCarrito();

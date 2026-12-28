@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const carrusel = document.getElementById("carrusel-donas");
+  const carrusel = document.getElementById("carrusel-mystic");
   const escenario = carrusel.querySelector(".carrusel-escenario");
   const nombre = carrusel.querySelector(".carrusel-nombre");
   const pausa = carrusel.querySelector(".carrusel-pausa");
