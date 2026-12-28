@@ -67,17 +67,24 @@
   const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
   let cuadro = 0;
   let anterior = 0;
+  let crecimiento = 0;
   let activo = false;
   function pintar() {
     ctx.clearRect(0, 0, ancho, alto);
-    ctx.drawImage(base, 0, 0, ancho, alto);
+    ctx.save();
+    ctx.translate(0, alto);
+    ctx.scale(1, Math.max(.12, crecimiento));
+    ctx.drawImage(base, 0, -alto, ancho, alto);
+    ctx.restore();
   }
   function animar(tiempo) {
     if (!activo) return;
     const dt = anterior ? Math.min((tiempo - anterior) / 1000, .05) : 0;
     anterior = tiempo;
+    crecimiento = Math.min(1, crecimiento + dt * .42);
     pintar();
     for (const petalo of petalos) {
+      if (crecimiento < .58) continue;
       petalo.y += petalo.velocidad * dt;
       petalo.fase += dt * 2;
       if (petalo.y > alto) { petalo.y = 0; petalo.x = 10 + azar() * 92; }
@@ -96,6 +103,7 @@
     if (activo) return;
     activo = true;
     anterior = 0;
+    crecimiento = 0;
     pintar();
     if (!movimientoReducido.matches) cuadro = requestAnimationFrame(animar);
   };

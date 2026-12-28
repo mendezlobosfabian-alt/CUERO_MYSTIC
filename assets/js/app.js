@@ -268,15 +268,26 @@ function actualizarCarrito() {
 function construirResumenPedido() {
   const productos = Array.from(articulosCarrito.values());
   const lineas = productos.map((producto, indice) => [
-    (indice + 1) + ". *" + producto.name.trim() + "*",
-    "Tono: " + (producto.tonoNombre || "Original"),
-    "Cantidad: " + producto.cantidad,
-    "Precio unitario: " + formatoPrecio(producto.price),
-    "Subtotal: " + formatoPrecio(producto.price * producto.cantidad)
+    "🛍️ *Producto " + (indice + 1) + " · " + producto.name.trim() + "*",
+    "🎨 Tono: " + (producto.tonoNombre || "Original"),
+    "📦 Cantidad: " + producto.cantidad,
+    "🏷️ Precio unitario: " + formatoPrecio(producto.price),
+    "💵 *Subtotal: " + formatoPrecio(producto.price * producto.cantidad) + "*"
   ].join("\n"));
   const total = productos.reduce((suma, producto) => suma + producto.price * producto.cantidad, 0);
-  return "¡Hola! Quiero realizar el siguiente pedido:\n\n" +
-    lineas.join("\n\n") + "\n\n*Total: " + formatoPrecio(total) + "*\n¡Gracias!";
+  const separador = "──────────────";
+  return [
+    "👋 ¡Hola, Mystic Leather!",
+    "Me gustaría realizar este pedido.",
+    "",
+    "🧾 *RESUMEN DEL PEDIDO*",
+    separador,
+    lineas.join("\n\n" + separador + "\n\n"),
+    separador,
+    "💰 *TOTAL: " + formatoPrecio(total) + "*",
+    "",
+    "✨ ¡Muchas gracias por su atención!"
+  ].join("\n");
 }
 
 botonDeshacer?.addEventListener("click", () => {

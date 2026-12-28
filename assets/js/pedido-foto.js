@@ -25,6 +25,18 @@ window.MysticPedidoFoto = (() => {
     });
   }
 
+  async function cargarLogo() {
+    try {
+      const src = location.protocol === "file:"
+        ? (await cargarCopiaLocal()).__logo
+        : new URL("assets/imgs/logo-mystic.png", document.baseURI).href;
+      if (!src) throw new Error("Logo no disponible.");
+      return await cargarFoto(src);
+    } catch {
+      return null;
+    }
+  }
+
   function textoAjustado(ctx, texto, x, y, ancho, salto, maxLineas) {
     const palabras = String(texto).split(/\s+/);
     let linea = "", fila = 0;
@@ -42,6 +54,7 @@ window.MysticPedidoFoto = (() => {
   }
 
   async function dibujar(productos, usarCopia, formato) {
+    const logo = await cargarLogo();
     const copia = usarCopia ? await cargarCopiaLocal() : null;
     const fotos = [];
     for (const producto of productos) {
@@ -72,6 +85,13 @@ window.MysticPedidoFoto = (() => {
     ctx.fillStyle = "#fff9f1";
     ctx.font = "bold 38px Arial, sans-serif";
     ctx.fillText("Detalle del pedido", 34, 103);
+    if (logo) {
+      const anchoLogo = 112, altoLogo = 102;
+      const factorLogo = Math.min(anchoLogo / logo.width, altoLogo / logo.height);
+      const logoAncho = logo.width * factorLogo;
+      const logoAlto = logo.height * factorLogo;
+      ctx.drawImage(logo, ancho - 34 - logoAncho, (cabecera - logoAlto) / 2, logoAncho, logoAlto);
+    }
     let total = 0;
     productos.forEach((producto, i) => {
       const y = cabecera + i * fila;
