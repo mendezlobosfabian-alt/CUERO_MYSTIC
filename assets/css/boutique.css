@@ -397,6 +397,23 @@ body {
 .carrito-cabecera { gap: .35rem; }
 .carrito-cabecera .cerrar-dialog { flex: none; }
 .carrito-datos { flex: 1; min-width: 0; }
+.carrito-fila {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .7rem .85rem;
+}
+.carrito-paleta {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .4rem;
+  padding: .6rem .65rem;
+  border: 1px solid var(--linea);
+  border-radius: .7rem;
+  background: var(--papel);
+}
+.carrito-paleta .paleta-muestras { gap: .3rem; }
+.carrito-paleta .paleta-muestra { padding: .3rem .5rem; }
 .carrito-eliminar {
   flex: none;
   align-self: flex-start;

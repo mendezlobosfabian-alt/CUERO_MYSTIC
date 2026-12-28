@@ -10,6 +10,16 @@
     camel: { r: 192, g: 132, b: 78, sat: 0.88, contrast: 1.02, bright: 1.16 },
     oliva: { r: 78, g: 92, b: 54, sat: 0.78, contrast: 1.08, bright: 0.92 },
   };
+  const PALETA = [
+    { id: "original", label: "Original", swatch: "#7a4222" },
+    { id: "cognac", label: "Coñac", swatch: "#9c4e24" },
+    { id: "chocolate", label: "Chocolate", swatch: "#4a2819" },
+    { id: "gris", label: "Gris", swatch: "#777777" },
+    { id: "negro", label: "Negro", swatch: "#050505" },
+    { id: "burdeos", label: "Burdeos", swatch: "#7a1f28" },
+    { id: "camel", label: "Camel", swatch: "#b57c4f" },
+    { id: "oliva", label: "Oliva", swatch: "#4b553b" }
+  ];
 
   const cache = new Map();
   const baseImageCache = new Map();
@@ -176,5 +186,5 @@
     return dataUrl;
   }
 
-  window.MysticFotoTonos = { renderizar, TONOS };
+  window.MysticFotoTonos = { renderizar, TONOS, PALETA };
 })();

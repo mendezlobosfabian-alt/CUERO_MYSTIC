@@ -124,5 +124,9 @@ window.MysticPedidoFoto = (() => {
       return dibujar(productos, true, formato);
     }
   }
-  return { crear };
+  async function fuenteLocal(imagen) {
+    const copia = await cargarCopiaLocal();
+    return copia[imagen] || null;
+  }
+  return { crear, fuenteLocal };
 })();

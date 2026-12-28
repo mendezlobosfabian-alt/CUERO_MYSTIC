@@ -112,6 +112,73 @@ function eliminarProductoCarrito(id) {
   botonDeshacer.focus();
 }
 
+function cambiarTonoCarrito(id, tono) {
+  const producto = articulosCarrito.get(id);
+  if (!producto || (producto.tono || "original") === tono.id) return;
+  const nuevoId = tono.id === "original" ? producto.image : producto.image + "::" + tono.id;
+  const existente = articulosCarrito.get(nuevoId);
+  if (existente) {
+    existente.cantidad += producto.cantidad;
+    articulosCarrito.delete(id);
+  } else {
+    const entradas = Array.from(articulosCarrito, ([clave, valor]) => clave === id
+      ? [nuevoId, { ...valor, tono: tono.id, tonoNombre: tono.label }]
+      : [clave, valor]);
+    articulosCarrito.clear();
+    entradas.forEach(([clave, valor]) => articulosCarrito.set(clave, valor));
+  }
+  guardarCarrito();
+  actualizarCarrito();
+  const muestra = Array.from(listaCarrito.querySelectorAll("[data-tono-carrito]"))
+    .find(boton => boton.dataset.id === nuevoId && boton.dataset.tonoCarrito === tono.id);
+  muestra?.focus();
+  document.getElementById("aviso-carrito").textContent =
+    producto.name.trim() + " actualizado al tono " + tono.label + ".";
+}
+
+function crearPaletaCarrito(id, producto) {
+  const bloque = document.createElement("div");
+  bloque.className = "carrito-paleta";
+  const titulo = document.createElement("span");
+  titulo.className = "paleta-titulo";
+  titulo.textContent = "Tonos de cuero";
+  const muestras = document.createElement("div");
+  muestras.className = "paleta-muestras";
+  muestras.setAttribute("role", "radiogroup");
+  muestras.setAttribute("aria-label", "Tono de cuero de " + producto.name.trim());
+  const activo = producto.tono || "original";
+  const paleta = window.MysticFotoTonos?.PALETA || [];
+  paleta.forEach((tono, indice) => {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "paleta-muestra";
+    boton.setAttribute("role", "radio");
+    boton.setAttribute("aria-checked", String(tono.id === activo));
+    boton.setAttribute("aria-label", "Tono " + tono.label);
+    boton.tabIndex = tono.id === activo ? 0 : -1;
+    boton.dataset.id = id;
+    boton.dataset.tonoCarrito = tono.id;
+    boton.style.setProperty("--swatch-color", tono.swatch);
+    const color = document.createElement("span");
+    color.className = "paleta-color";
+    color.setAttribute("aria-hidden", "true");
+    const nombre = document.createElement("span");
+    nombre.className = "paleta-nombre";
+    nombre.textContent = tono.label;
+    boton.append(color, nombre);
+    boton.addEventListener("click", () => cambiarTonoCarrito(id, tono));
+    boton.addEventListener("keydown", evento => {
+      const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
+      if (!paso) return;
+      evento.preventDefault();
+      cambiarTonoCarrito(id, paleta[(indice + paso + paleta.length) % paleta.length]);
+    });
+    muestras.append(boton);
+  });
+  bloque.append(titulo, muestras);
+  return bloque;
+}
+
 function cerrarConfirmacionVaciado() {
   confirmacionVaciado.hidden = true;
 }
@@ -182,7 +249,7 @@ function actualizarCarrito() {
     eliminar.title = "Eliminar producto";
     eliminar.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>';
     eliminar.addEventListener("click", () => eliminarProductoCarrito(id));
-    fila.append(imagen, datos, eliminar);
+    fila.append(imagen, datos, eliminar, crearPaletaCarrito(id, producto));
     listaCarrito.append(fila);
   }
   if (!articulosCarrito.size) {
@@ -226,7 +293,14 @@ botonDeshacer?.addEventListener("click", () => {
 
 function aplicarFotoPedido(imagen, producto) {
   if (!producto.tono || producto.tono === "original" || !window.MysticFotoTonos?.renderizar) return;
-  window.MysticFotoTonos.renderizar(rutaImagen(producto), producto.tono)
+  const fuente = location.protocol === "file:"
+    ? window.MysticPedidoFoto?.fuenteLocal(producto.image)
+    : Promise.resolve(rutaImagen(producto));
+  Promise.resolve(fuente)
+    .then(src => {
+      if (!src) throw new Error("Fotografía local no disponible.");
+      return window.MysticFotoTonos.renderizar(src, producto.tono);
+    })
     .then(url => { imagen.src = url; })
     .catch(() => { /* Conserva la fotografía original si no se puede recolorear. */ });
 }
