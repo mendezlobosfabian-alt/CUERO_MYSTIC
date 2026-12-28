@@ -54,9 +54,9 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <link rel="stylesheet" href="assets/css/home.css?v=carrusel-mystic-1" />
+    <link rel="stylesheet" href="assets/css/home.css?v=mystic-gif-1" />
     <link rel="stylesheet" href="assets/css/motion.css?v=3dweb-1" />
-    <link rel="stylesheet" href="assets/css/boutique.css?v=pedido-logo-sin-circulo-1" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=carrito-1" />
   </head>
 
   <body>
@@ -125,10 +125,10 @@
         </div>
         <div class="hero-acciones">
           <a class="boutique-enlace boutique-enlace-principal" href="#catalogo" data-fx="fill" data-specular>Ver catálogo <span aria-hidden="true">↓</span></a>
-          <a class="boutique-enlace" href="#carrusel-mystic" data-fx="line">Galería fotográfica</a>
+          <a class="boutique-enlace" href="#carrusel-donas" data-fx="line">Galería fotográfica</a>
         </div>
       </section>
-      <section id="carrusel-mystic" class="carrusel-mystic" aria-label="Galería de productos" aria-roledescription="carrusel">
+      <section id="carrusel-donas" class="carrusel-donas" aria-label="Galería de productos" aria-roledescription="carrusel">
         <div class="carrusel-escenario"></div>
         <div class="carrusel-controles">
           <button type="button" class="carrusel-anterior" aria-label="Fotografía anterior">‹</button>
@@ -218,10 +218,7 @@
 
     <dialog id="carrito-dialog" class="carrito-dialog" aria-labelledby="carrito-titulo">
       <div class="carrito-cabecera">
-        <div class="carrito-titulo-grupo">
-          <h2 id="carrito-titulo">Carrito de Compras</h2>
-          <canvas id="sakura-carrito" class="sakura-carrito" width="112" height="72" aria-hidden="true"></canvas>
-        </div>
+        <h2 id="carrito-titulo">Carrito de Compras</h2>
         <button type="button" class="cerrar-dialog" data-cerrar="carrito-dialog" aria-label="Cerrar carrito">×</button>
       </div>
       <div id="carrito-deshacer-barra" class="carrito-deshacer-barra" hidden>
@@ -244,39 +241,6 @@
         </div>
       </div>
     </dialog>
-    <dialog id="pedido-dialog" class="pedido-dialog" aria-labelledby="pedido-titulo">
-      <div class="pedido-cabecera">
-        <div>
-          <p class="boutique-rotulo">Revisión del pedido</p>
-          <h2 id="pedido-titulo">Detalle de tu compra</h2>
-        </div>
-        <img class="pedido-logo" src="assets/imgs/LOGO.gif" alt="Mystic Leather" />
-        <button type="button" id="cerrar-pedido" class="cerrar-dialog" aria-label="Cerrar revisión del pedido">×</button>
-      </div>
-      <div class="pedido-contenido">
-        <p>Revisa las fotografías, los tonos y los valores de tu pedido.</p>
-        <div id="pedido-productos"></div>
-      </div>
-      <div class="pedido-pie">
-        <p class="pedido-total"><strong>Total de la compra</strong><strong id="pedido-total"></strong></p>
-        <label class="pedido-formato" for="formato-foto-pedido">
-          Formato de imagen
-          <select id="formato-foto-pedido">
-            <option value="jpg">JPG</option>
-            <option value="png" selected>PNG</option>
-          </select>
-        </label>
-        <p id="pedido-estado" class="pedido-estado" role="status" aria-live="polite"></p>
-        <div class="pedido-acciones">
-          <button type="button" id="compartir-foto-pedido" class="accion-principal" disabled>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="m4 17 5-5 4 4 3-3 5 5"/></svg>
-            <span id="texto-foto-pedido">Guardar foto del pedido</span>
-          </button>
-          <a id="abrir-chat-pedido" class="accion-secundaria" target="_blank" rel="noopener noreferrer">Abrir chat del vendedor</a>
-        </div>
-        <p class="pedido-ayuda">Elige el formato y guarda el comprobante en tu dispositivo. Después podrás adjuntarlo al chat del vendedor en WhatsApp.</p>
-      </div>
-    </dialog>
     <p id="aviso-carrito" class="visually-hidden" role="status" aria-live="polite"></p>
 
     <script src="assets/js/data_donas.js"></script>
@@ -284,13 +248,10 @@
     <script src="assets/js/3dweb-catalogo.js"></script>
     <script src="assets/js/favoritos.js"></script>
     <script src="assets/js/valoraciones.js"></script>
-    <script src="assets/js/foto-tonos.js?v=paleta-carrito-1"></script>
-    <script src="assets/js/obtener_productos.js?v=agregar-sin-abrir-1"></script>
-    <script src="assets/js/carrusel.js?v=direccion-inversa-1"></script>
-    <script src="assets/js/sakura-carrito.js?v=2"></script>
-    <script src="assets/js/boton-vidrio.js?v=3"></script>
-    <script src="assets/js/pedido-foto.js?v=logo-pedido-1"></script>
-    <script src="assets/js/app.js?v=resumen-color-1"></script>
+    <script src="assets/js/foto-tonos.js"></script>
+    <script src="assets/js/obtener_productos.js?v=coleccion-2"></script>
+    <script src="assets/js/carrusel.js?v=boutique-5"></script>
+    <script src="assets/js/app.js?v=carrito-1"></script>
     <script type="module" src="assets/js/visor-producto-3d.js"></script>
   </body>
 </html>
