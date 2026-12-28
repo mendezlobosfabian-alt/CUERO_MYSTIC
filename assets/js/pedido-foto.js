@@ -115,7 +115,7 @@ window.MysticPedidoFoto = (() => {
   }
 
   async function crear(productos, formato = "png") {
-    if (!["jpg", "jpeg", "png"].includes(formato)) formato = "png";
+    if (!["jpg", "png"].includes(formato)) formato = "png";
     if (location.protocol === "file:") return dibujar(productos, true, formato);
     try {
       return await dibujar(productos, false, formato);
