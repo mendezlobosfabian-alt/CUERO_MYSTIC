@@ -65,9 +65,10 @@ body {
 }
 .barra-ubicacion-titulo {
   color: #60a5fa;
-  font-size: 1.02rem;
+  font-size: clamp(.68rem, 1vw, .88rem);
   font-weight: 750;
   line-height: 1.2;
+  white-space: nowrap;
 }
 .barra-ubicacion-texto {
   min-width: 0;
