@@ -19,7 +19,7 @@ for producto in catalogo:
     else:
         print("Fotografía no encontrada:", nombre)
 
-logo = raiz / "assets/imgs/logo-mystic.png"
+logo = raiz / "assets/imgs/pedido.png"
 if logo.is_file():
     fotos["__logo"] = "data:image/png;base64," + base64.b64encode(logo.read_bytes()).decode("ascii")
 

@@ -29,7 +29,7 @@ window.MysticPedidoFoto = (() => {
     try {
       const src = location.protocol === "file:"
         ? (await cargarCopiaLocal()).__logo
-        : new URL("assets/imgs/logo-mystic.png", document.baseURI).href;
+        : new URL("assets/imgs/pedido.png", document.baseURI).href;
       if (!src) throw new Error("Logo no disponible.");
       return await cargarFoto(src);
     } catch {

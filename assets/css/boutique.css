@@ -547,8 +547,8 @@ body {
 .pedido-fecha { margin: .25rem 0 0; color: #60a5fa; font-size: .9rem; font-weight: 650; }
 .pedido-logo {
   display: block;
-  width: 74px;
-  height: 66px;
+  width: 120px;
+  height: 88px;
   object-fit: contain;
   border: 0;
   border-radius: 0;
@@ -612,7 +612,7 @@ body {
 #compartir-foto-pedido:disabled { border-color: #8f3434; background: #8f3434; color: #f4dddd; }
 @media (max-width: 480px) {
   .pedido-cabecera, .pedido-contenido, .pedido-pie { padding: .8rem; }
-  .pedido-logo { width: 54px; height: 54px; }
+  .pedido-logo { width: 76px; height: 56px; }
   .pedido-acciones { grid-template-columns: 1fr; }
   .pedido-producto { align-items: flex-start; gap: .7rem; }
 }
