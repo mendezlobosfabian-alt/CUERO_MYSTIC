@@ -54,9 +54,9 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
-    <link rel="stylesheet" href="assets/css/home.css?v=carrusel-mystic-1" />
+    <link rel="stylesheet" href="assets/css/home.css?v=carrito-negro-azul-1" />
     <link rel="stylesheet" href="assets/css/motion.css?v=3dweb-1" />
-    <link rel="stylesheet" href="assets/css/boutique.css?v=encuentranos-centrado-6" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=carrito-negro-azul-1" />
   </head>
 
   <body>
@@ -219,8 +219,17 @@
     <dialog id="carrito-dialog" class="carrito-dialog" aria-labelledby="carrito-titulo">
       <div class="carrito-cabecera">
         <div class="carrito-titulo-grupo">
-          <h2 id="carrito-titulo">Carrito de Compras</h2>
-          <canvas id="sakura-carrito" class="sakura-carrito" width="112" height="72" aria-hidden="true"></canvas>
+          <div class="carrito-titulo-textos">
+            <h2 id="carrito-titulo">Carrito de Compras</h2>
+            <p class="carrito-envios">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <path d="m3.3 7 8.7 5 8.7-5M12 22V12M7.5 4.4l9 5.2" />
+              </svg>
+              <span>ENVÍOS A TODO CHILE</span>
+            </p>
+          </div>
+          <img class="sakura-carrito" src="assets/imgs/sakura-carrito.gif?v=4" alt="" aria-hidden="true" />
         </div>
         <button type="button" class="cerrar-dialog" data-cerrar="carrito-dialog" aria-label="Cerrar carrito">×</button>
       </div>
@@ -283,7 +292,6 @@
     <script src="assets/js/foto-tonos.js"></script>
     <script src="assets/js/obtener_productos.js?v=modelos-completos-1"></script>
     <script src="assets/js/carrusel.js?v=carrusel-mystic-1"></script>
-    <script src="assets/js/sakura-carrito.js?v=3"></script>
     <script src="assets/js/boton-vidrio.js?v=4"></script>
     <script src="assets/js/pedido-foto.js?v=pedido-fecha-azul-3"></script>
     <script src="assets/js/app.js?v=pedido-fecha-azul-3"></script>
