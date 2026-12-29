@@ -53,7 +53,7 @@ window.donasLocales = [
     "name": "Bolso tipo banano",
     "price": 19500,
     "image": "bolsito",
-    "category": "Salida"
+    "category": "Salida",
     "description": "Bolso tipo banano, con cierre y compartimientos, color café."
   },
  {
