@@ -3,14 +3,14 @@
     "name": "Maletín de ejecutivo",
     "price": 55500,
     "image": "maletin",
-    "category": "Bolso Cuero",
+    "category": "Bolso",
     "description": "Maletín de 2 compartimientos con cierre, color café."
   },
   {
     "name": "Colección de pulseras",
     "price": 15000,
     "image": "pulseras",
-    "category": "artesania",
+    "category": "Artesania",
     "description": "Colección de pulseras de cuero y piedras naturales."
   },
   {
@@ -24,84 +24,84 @@
     "name": "Maletín Chocolate ",
     "price": 200000,
     "image": "bolso",
-    "category": "cuero_bolso",
+    "category": "Bolso",
     "description": "Maletín de 2 compartimientos con broche, color chocolate."
   },
  {
     "name": "Banano ",
     "price": 14500,
     "image": "banano",
-    "category": "diversos",
+    "category": "Diversos",
     "description": "Banano de 2 compartimientos con su respectivo cierre."
   },
  {
     "name": "Cartera ",
     "price": 25000,
     "image": "cartera",
-    "category": "salida",
+    "category": "Diversos",
     "description": "Cartera de cuero color rojo."
   },
   {
     "name": "Monedero ",
     "price": 10500,
     "image": "monedero",
-    "category": "diversos",
+    "category": "Diversos",
     "description": "Monedero de cuero color café con un broche."
   },
  {
     "name": "Bolso tipo banano",
     "price": 19500,
     "image": "bolsito",
-    "category": "paseo",
+    "category": "Salida"
     "description": "Bolso tipo banano, con cierre y compartimientos, color café."
   },
  {
     "name": "Cinturón de cuero",
     "price": 21000,
     "image": "cinturon",
-    "category": "salida",
+    "category": "Uso Diario",
     "description": "Cinturón de cuero color negro."
   },
    {
     "name": "Banano Cruzado",
     "price": 23999,
     "image": "banano_cruzado",
-    "category": "salida",
+    "category": "Salida",
     "description": "Banano cruzado con tres cierres y una correa."
   },
   {
     "name": "Colección de Carteras",
     "price": 49999,
     "image": "carteras",
-    "category": "salida",
+    "category": "Diversos",
     "description": "Sed de carteras de cuero, con cierre y broche."
   },
    {
     "name": "Billetera",
     "price": 24999,
     "image": "billetera",
-    "category": "uso diario",
+    "category": "Uso Diario",
     "description": "Billetera de cuero de 3 compartimientos."
   },
   {
     "name": "Mochila",
     "price": 49990,
     "image": "mochila",
-    "category": "uso diario",
+    "category": "Uso Diario",
     "description": "Mochila con 2 cierres y 5 compartimientos."
   },
   {
     "name": "Porta Documento",
     "price": 15999,
     "image": "p_documento",
-    "category": "uso diario",
+    "category": "Uso Diario",
     "description": "Porta documento de cuero de 7 compartimientos."
   },
   {
     "name": "Pulsera",
     "price": 12999,
     "image": "pulsera",
-    "category": "paseo",
+    "category": "Diversos",
     "description": "Pulsera con broche metálico"
   }
 ]
