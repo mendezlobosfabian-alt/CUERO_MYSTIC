@@ -91,9 +91,9 @@ window.MysticPedidoFoto = (() => {
     }).format(fechaPedido || new Date());
     ctx.fillStyle = "#60a5fa";
     ctx.font = "bold 18px Arial, sans-serif";
-    ctx.fillText("Compra: " + fechaTexto, 34, 139, ancho - 200);
+    ctx.fillText("Compra: " + fechaTexto, 34, 139, ancho - 254);
     if (logo) {
-      const anchoLogo = 112, altoLogo = 102;
+      const anchoLogo = 150, altoLogo = 150;
       const factorLogo = Math.min(anchoLogo / logo.width, altoLogo / logo.height);
       const logoAncho = logo.width * factorLogo;
       const logoAlto = logo.height * factorLogo;
