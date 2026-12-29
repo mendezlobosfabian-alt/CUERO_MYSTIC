@@ -470,10 +470,11 @@ body {
   color: #d34b43;
   cursor: pointer;
 }
-.carrito-eliminar:hover, .carrito-vaciar:hover:not(:disabled) {
+.carrito-eliminar:hover {
   color: #c83932;
   border-color: currentColor;
 }
+.carrito-vaciar:hover:not(:disabled) { color: #fff; border-color: #fff; }
 .carrito-vaciar {
   display: block;
   margin: 0 0 .9rem auto;
@@ -481,11 +482,11 @@ body {
   border: 1px solid var(--linea);
   border-radius: .55rem;
   background: transparent;
-  color: var(--tinta);
+  color: #fff;
   font-size: .85rem;
   cursor: pointer;
 }
-.carrito-vaciar:disabled { opacity: .45; cursor: not-allowed; }
+.carrito-vaciar:disabled { opacity: .8; color: #fff; cursor: not-allowed; }
 .carrito-confirmacion {
   margin-bottom: 1rem;
   padding: .8rem;

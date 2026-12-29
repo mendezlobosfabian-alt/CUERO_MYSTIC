@@ -396,6 +396,7 @@ dialog::backdrop { background: #21151c88; }
   position: sticky;
   top: 0;
   z-index: 10;
+  overflow: visible;
   background: #23272a;
   color: white;
   box-shadow: 0 2px 8px #0002;
@@ -549,7 +550,7 @@ dialog::backdrop { background: #21151c88; }
 
 .marca-gif {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   isolation: isolate;
   width: 105px;
   aspect-ratio: 1;
@@ -559,12 +560,14 @@ dialog::backdrop { background: #21151c88; }
   margin: 0;
 }
 .marca-gif img { z-index: 1; width: 170%; left: 52%; }
+.marca-menu img { width: 145%; }
 .barra-contenido {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   padding-block: .3rem;
+  overflow: visible;
 }
-.marca-menu { grid-column: 2; justify-self: center; }
+.marca-menu { grid-column: 2; justify-self: center; overflow: visible; }
 .barra-acciones { grid-column: 3; justify-self: end; }
 .pie-contenido {
   display: grid;
