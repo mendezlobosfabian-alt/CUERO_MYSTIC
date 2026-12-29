@@ -1,6 +1,6 @@
 // Copia del catálogo para abrir index.html directamente.
 window.donasLocales = [
- {
+  {
     "name": "Maletín de ejecutivo",
     "price": 55500,
     "image": "maletin",

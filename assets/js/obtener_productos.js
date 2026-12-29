@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
   function cambiarModoVisor(usar3D) {
-    const disponible = Boolean(window.MysticVisor3D?.disponible?.());
+    const disponible = Boolean(window.MysticVisor3D?.disponible?.(seleccionado));
     modo3DActivo = Boolean(usar3D && disponible);
     if (btnModo3D) {
       btnModo3D.hidden = !disponible;
@@ -107,7 +107,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   ficha.addEventListener("close", () => { producto3DCargado = null; });
   btnModo3D?.addEventListener("click", () => {
-    if (!window.MysticVisor3D?.disponible?.() || !seleccionado) {
+    if (!window.MysticVisor3D?.disponible?.(seleccionado) || !seleccionado) {
       cambiarModoVisor(false);
       return;
     }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createOrbitViewer, disposeObject } from './3dweb/studio-3d.mjs';
-import { createProductModel3D, LEATHER_TONES } from './3dweb-productos.js';
+import { createProductModel3D, hasProductModel3D, LEATHER_TONES } from './3dweb-productos.js?v=modelos-completos-1';
 
 const hasWebGL = (() => {
   try {
@@ -152,7 +152,7 @@ function setFlap(open) {
 }
 
 function abrir(producto) {
-  if (!hasWebGL || !canvas || !producto) return false;
+  if (!hasWebGL || !canvas || !producto || !hasProductModel3D(producto.image)) return false;
   destroyCurrent();
   flapOpen = false;
   flapProgress = 0;
@@ -283,7 +283,7 @@ dialog?.addEventListener('close', destroyCurrent);
 window.addEventListener('pagehide', destroyCurrent, { once: true });
 
 window.MysticVisor3D = {
-  disponible: () => hasWebGL,
+  disponible: (producto) => hasWebGL && Boolean(producto && hasProductModel3D(producto.image)),
   abrir,
   cerrar: destroyCurrent,
   pausar: (p) => viewer?.pause(Boolean(p)),

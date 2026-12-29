@@ -2233,9 +2233,14 @@ const BUILDERS = {
 };
 
 export function createProductModel3D(THREE, productKey, opts = {}) {
-  const builder = BUILDERS[productKey] || buildBolsoChocolate;
+  const builder = BUILDERS[productKey];
+  if (!builder) throw new Error(`No existe un modelo 3D asignado para el producto «${productKey}».`);
   const model = builder(THREE, opts);
   const audit = auditScene(model.root, { minMaterials: 3 });
   if (!audit.ok) console.warn(`Auditoría 3D (${productKey}):`, audit.issues);
   return model;
+}
+
+export function hasProductModel3D(productKey) {
+  return Object.prototype.hasOwnProperty.call(BUILDERS, productKey);
 }

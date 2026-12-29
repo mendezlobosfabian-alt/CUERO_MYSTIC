@@ -40,10 +40,13 @@ Las descripciones se editan en el campo `description` de `assets/data/data_donas
    git clone https://github.com/urian121/carrito-de-compras-con-javascript-en-tiempo-real
    ```
 
-2. **Abre el archivo `index.html` en tu navegador:**
+2. **Abre el proyecto en el navegador:**
 
    ```
-   Navega al directorio del proyecto y abre `index.html`.
+   En Windows, ejecuta `Abrir Mystic Leather.bat`. Este abre la página por un
+   servidor local para que funcionen los módulos 3D y la paleta interactiva.
+   Abrir `index.html` directamente con doble clic puede bloquear los módulos 3D
+   por las restricciones de seguridad del navegador.
 
    También puedes iniciar un servidor local desde el directorio del proyecto:
 
