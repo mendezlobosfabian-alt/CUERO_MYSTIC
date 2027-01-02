@@ -56,7 +56,7 @@
     />
     <link rel="stylesheet" href="assets/css/home.css?v=carrito-tonos-2" />
     <link rel="stylesheet" href="assets/css/motion.css?v=3dweb-1" />
-    <link rel="stylesheet" href="assets/css/boutique.css?v=carrito-tonos-4" />
+    <link rel="stylesheet" href="assets/css/boutique.css?v=galeria-confecciones-1" />
   </head>
 
   <body>
@@ -126,6 +126,7 @@
         <div class="hero-acciones">
           <a class="boutique-enlace boutique-enlace-principal" href="#catalogo" data-fx="fill" data-specular>Ver catálogo <span aria-hidden="true">↓</span></a>
           <a class="boutique-enlace" href="#carrusel-mystic" data-fx="line">Galería fotográfica</a>
+          <a class="boutique-enlace" href="#galeria-confecciones" data-fx="line">Galería de confecciones</a>
         </div>
       </section>
       <section id="carrusel-mystic" class="carrusel-mystic" aria-label="Galería de productos" aria-roledescription="carrusel">
@@ -137,6 +138,29 @@
           <button type="button" class="carrusel-siguiente" aria-label="Fotografía siguiente">›</button>
         </div>
         <div class="carrusel-miniaturas" aria-label="Todas las fotografías"></div>
+      </section>
+      <section id="galeria-confecciones" class="confecciones-galeria" aria-labelledby="titulo-galeria-confecciones">
+        <header class="confecciones-encabezado">
+          <p class="boutique-rotulo">Piezas hechas a mano</p>
+          <h2 id="titulo-galeria-confecciones">Galería de confecciones</h2>
+          <p>Explora las confecciones en un recorrido circular. Usa las flechas o elige una fotografía del anillo.</p>
+        </header>
+        <div class="confecciones-escenario" aria-label="Carrusel circular de fotografías de confecciones">
+          <div class="confecciones-orbita" aria-label="Fotografías cercanas">
+            <span class="confecciones-anillo" aria-hidden="true"></span>
+          </div>
+          <figure class="confeccion-destacada">
+            <img class="confeccion-destacada-img" alt="" />
+          </figure>
+        </div>
+        <div class="confecciones-controles">
+          <button type="button" class="confecciones-anterior" aria-label="Confección anterior">‹</button>
+          <div class="confecciones-estado" aria-live="polite">
+            <strong class="confecciones-nombre"></strong>
+            <span class="confecciones-indice"></span>
+          </div>
+          <button type="button" class="confecciones-siguiente" aria-label="Confección siguiente">›</button>
+        </div>
       </section>
       <section id="catalogo" class="catalogo-boutique" aria-labelledby="titulo-catalogo">
         <div class="catalogo-encabezado">
@@ -292,6 +316,7 @@
     <script src="assets/js/foto-tonos.js"></script>
     <script src="assets/js/obtener_productos.js?v=modelos-completos-1"></script>
     <script src="assets/js/carrusel.js?v=carrusel-mystic-1"></script>
+    <script src="assets/js/carrusel-confecciones.js?v=galeria-confecciones-1"></script>
     <script src="assets/js/boton-vidrio.js?v=4"></script>
     <script src="assets/js/pedido-foto.js?v=pedido-logo-descarga-2"></script>
     <script src="assets/js/app.js?v=pedido-fecha-azul-3"></script>

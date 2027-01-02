@@ -223,6 +223,141 @@ body {
 .carrusel-miniatura[aria-current="true"] { border-color: #f2c58f; }
 .carrusel-controles button:focus-visible, .carrusel-miniatura:focus-visible { outline-color: #ffe1b5; }
 
+.confecciones-galeria {
+  max-width: 1200px;
+  margin: clamp(2rem, 5vw, 4rem) auto 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--linea);
+  border-radius: 1.35rem;
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: 0 14px 34px #30221c1c;
+  scroll-margin-top: 7rem;
+}
+.confecciones-encabezado {
+  max-width: 760px;
+  margin: 0 auto 1.25rem;
+  text-align: center;
+}
+.confecciones-encabezado .boutique-rotulo { margin-bottom: .35rem; }
+.confecciones-encabezado h2 {
+  margin: 0 0 .45rem;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+.confecciones-encabezado > p:last-child {
+  margin: 0;
+  color: var(--suave);
+}
+.confecciones-escenario {
+  position: relative;
+  height: clamp(300px, 54vw, 500px);
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #8b6245;
+  border-radius: 1.15rem;
+  background: radial-gradient(ellipse at center, #513624 0, #332219 58%, #211813 100%);
+  touch-action: pan-y;
+}
+.confecciones-orbita {
+  position: absolute;
+  inset: 0;
+}
+.confecciones-anillo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(82%, 520px);
+  aspect-ratio: 1;
+  border: 1px solid #e3bd8750;
+  border-radius: 50%;
+  box-shadow: 0 0 28px #e4b77d0d, inset 0 0 22px #e4b77d0b;
+  transform: translate(-50%, -50%);
+}
+.confecciones-anillo::after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1px dashed #e3bd872c;
+  border-radius: 50%;
+}
+.confeccion-orbita-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: clamp(40px, 5vw, 64px);
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 1px solid #e5c69a;
+  border-radius: 50%;
+  background: #291c15;
+  box-shadow: 0 7px 15px #0008;
+  cursor: pointer;
+  transition: transform .58s cubic-bezier(.2,.72,.25,1), opacity .4s ease, filter .4s ease;
+}
+.confeccion-orbita-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.confeccion-orbita-item:hover,
+.confeccion-orbita-item:focus-visible {
+  border-color: #ffd89b;
+  filter: brightness(1.12);
+}
+.confeccion-destacada {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  width: clamp(148px, 30vw, 238px);
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 7px;
+  border: 1px solid #f0d2a8;
+  border-radius: 50%;
+  background: #ddc7ad;
+  box-shadow: 0 16px 36px #0008, 0 0 0 8px #e3bd8714;
+  transform: translate(-50%, -50%);
+}
+.confeccion-destacada-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #fff4e2;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.confecciones-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.75rem, 4vw, 2rem);
+  padding-top: 1rem;
+}
+.confecciones-controles button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.8rem;
+  height: 2.8rem;
+  padding: 0;
+  border: 1px solid var(--dorado);
+  border-radius: 50%;
+  background: var(--tinta);
+  color: var(--papel);
+  font-size: 1.7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.confecciones-controles button:hover { background: var(--cuero); color: #fff; }
+.confecciones-controles button:focus-visible { outline: 3px solid var(--dorado); outline-offset: 3px; }
+.confecciones-estado { display: grid; min-width: 9rem; gap: .12rem; text-align: center; }
+.confecciones-nombre { color: var(--tinta); font-size: 1.02rem; }
+.confecciones-indice { color: var(--suave); font-size: .84rem; font-variant-numeric: tabular-nums; }
+
 .catalogo-boutique { margin-top: clamp(2rem, 5vw, 4rem); scroll-margin-top: 9rem; }
 .catalogo-encabezado {
   display: flex;
@@ -294,6 +429,9 @@ body {
   .catalogo-filtros label { flex: 1 1 145px; min-width: 0; }
   .catalogo-filtros input, .catalogo-filtros select { width: 100%; min-width: 0; }
   .catalogo-boutique { scroll-margin-top: 12rem; }
+  .confecciones-escenario { height: 310px; }
+  .confeccion-orbita-item { width: 42px; }
+  .confecciones-anillo { width: 86%; }
 }
 @media (max-width: 400px) {
   .barra-ubicacion { font-size: .68rem; gap: .2rem; }
